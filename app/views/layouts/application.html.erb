@@ -46,6 +46,12 @@
       </header>
 
       <main class="app-main">
+        <% if notice.present? %>
+          <div class="flash-banner notice" role="status"><%= notice %></div>
+        <% end %>
+        <% if alert.present? %>
+          <div class="flash-banner alert" role="alert"><%= alert %></div>
+        <% end %>
         <%= yield %>
       </main>
     </div>

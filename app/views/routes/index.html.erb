@@ -1,6 +1,43 @@
 <% content_for :title, "Onibus Pulse — Bus Routes" %>
 
 <div class="home-screen">
+  <% if @commute_watches.present? %>
+    <section class="pinned-section" aria-label="Pinned commutes">
+      <div class="section-header">
+        <h2 class="section-title">Pinned Commutes</h2>
+        <span class="section-count"><%= @commute_watches.size %></span>
+      </div>
+
+      <div class="pinned-list">
+        <% @commute_watches.each do |watch| %>
+          <div class="pinned-card <%= watch.active? ? 'is-active' : 'is-paused' %>">
+            <%= link_to eta_path(watch.route_id, watch.shape_id, watch.stop_id, stop_name: watch.stop_name, direction_headsign: watch.direction_headsign), class: "pinned-card-main" do %>
+              <div class="pinned-top-row">
+                <span class="route-pill">Line <%= watch.route_id %></span>
+                <span class="pinned-time"><%= watch.target_time %></span>
+                <span class="pinned-state <%= watch.active? ? 'active' : 'paused' %>">
+                  <%= watch.active? ? "Watching" : "Paused" %>
+                </span>
+              </div>
+              <strong class="pinned-label"><%= watch.label %></strong>
+              <span class="pinned-meta">
+                <%= watch.stop_name.presence || "Stop #{watch.stop_id}" %>
+                &middot; <%= watch.days_summary %>
+                &middot; Alert <%= watch.notify_before_minutes %>m before (&plusmn;<%= watch.window_minutes %>m)
+              </span>
+            <% end %>
+
+            <div class="pinned-card-actions">
+              <%= button_to(watch.active? ? "Pause" : "Resume", toggle_commute_watch_path(watch), method: :patch, class: "action-link") %>
+              <%= link_to "Edit", edit_commute_watch_path(watch), class: "action-link" %>
+              <%= button_to "Remove", commute_watch_path(watch), method: :delete, class: "action-link danger", data: { turbo_confirm: "Remove \"#{watch.label}\"?" } %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
   <%= form_with url: root_path, method: :get, class: "search-container", data: { turbo_frame: "routes_list", controller: "search" } do |f| %>
     <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>

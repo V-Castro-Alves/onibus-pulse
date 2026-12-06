@@ -3,6 +3,9 @@ class EtasController < ApplicationController
     @route_id = params[:route_id]
     @shape_id = params[:shape_id]
     @stop_id = params[:stop_id]
+    @stop_name = params[:stop_name].presence
+    @direction_headsign = params[:direction_headsign].presence
+    @pinned_watches = CommuteWatch.where(route_id: @route_id, shape_id: @shape_id, stop_id: @stop_id).ordered
     @result = transit_service.stop_etas(
       route_id: @route_id,
       shape_id: @shape_id,

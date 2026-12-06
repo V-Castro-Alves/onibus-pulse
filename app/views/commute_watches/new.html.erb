@@ -1,0 +1,11 @@
+<% content_for :title, "Pin Commute | Onibus Pulse" %>
+<% content_for :back_path, eta_path(@commute_watch.route_id, @commute_watch.shape_id, @commute_watch.stop_id, stop_name: @commute_watch.stop_name, direction_headsign: @commute_watch.direction_headsign) %>
+
+<div class="watch-screen">
+  <div class="screen-header">
+    <h2 class="screen-title">Pin Commute</h2>
+    <p class="screen-subtitle">Save this stop and time window so Onibus Pulse watches the right pass for you.</p>
+  </div>
+
+  <%= render "form", commute_watch: @commute_watch %>
+</div>

@@ -4,9 +4,11 @@ class RoutesController < ApplicationController
 
     respond_to do |format|
       format.html do
+        @commute_watches = CommuteWatch.ordered
         @routes = transit_service.flat_routes(query: @query)
         @error = nil
       rescue OnibusPulse::UpstreamError
+        @commute_watches ||= CommuteWatch.ordered
         @routes = []
         @error = "Could not load bus routes right now. Please try again."
       end

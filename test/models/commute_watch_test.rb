@@ -1,0 +1,91 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+class CommuteWatchTest < ActiveSupport::TestCase
+  setup do
+    @zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
+  end
+
+  test "validates required fields and target_time format" do
+    watch = CommuteWatch.new(
+      label: "Going to College",
+      route_id: "0041",
+      shape_id: "0041-0",
+      stop_id: "2553",
+      target_time: "07:30",
+      days_of_week: "1,2,3,4,5"
+    )
+    assert watch.valid?
+
+    watch.target_time = "7:30"
+    assert_not watch.valid?
+
+    watch.target_time = "07:30"
+    watch.day_numbers = []
+    assert_not watch.valid?
+  end
+
+  test "formats human-readable days_summary" do
+    watch = CommuteWatch.new(days_of_week: "1,2,3,4,5")
+    assert_equal "Weekdays", watch.days_summary
+
+    watch.day_numbers = [ 6, 7 ]
+    assert_equal "Weekends", watch.days_summary
+
+    watch.day_numbers = [ 1, 2, 3, 4, 5, 6, 7 ]
+    assert_equal "Every day", watch.days_summary
+
+    watch.day_numbers = [ 1, 3, 5 ]
+    assert_equal "Mon, Wed, Fri", watch.days_summary
+  end
+
+  test "active_at? respects active flag, weekday, and watch window in transit timezone" do
+    watch = CommuteWatch.new(
+      label: "To College",
+      route_id: "0041",
+      shape_id: "0041-0",
+      stop_id: "2553",
+      target_time: "07:30",
+      days_of_week: "1,2,3,4,5",
+      window_minutes: 30,
+      active: true
+    )
+
+    # Monday 07:15 -> inside window (07:00..08:00)
+    monday_in_window = @zone.local(2026, 6, 15, 7, 15, 0)
+    assert watch.active_at?(monday_in_window)
+
+    # Monday 08:15 -> outside window
+    monday_outside = @zone.local(2026, 6, 15, 8, 15, 0)
+    assert_not watch.active_at?(monday_outside)
+
+    # Sunday 07:15 -> wrong day of week
+    sunday = @zone.local(2026, 6, 14, 7, 15, 0)
+    assert_not watch.active_at?(sunday)
+
+    # Paused watch -> inactive even inside window
+    watch.active = false
+    assert_not watch.active_at?(monday_in_window)
+  end
+
+  test "matching_eta picks the pass closest to target_time within window_minutes" do
+    watch = CommuteWatch.new(
+      target_time: "07:30",
+      window_minutes: 25
+    )
+    now = @zone.local(2026, 6, 15, 7, 10, 0)
+
+    etas = [
+      OnibusPulse::EtaCalculator::Eta.new("BUS1", "07:12:00", 0, "07:12:00", 2, "2m"),
+      OnibusPulse::EtaCalculator::Eta.new("BUS2", "07:30:00", 120, "07:32:00", 22, "22m"),
+      OnibusPulse::EtaCalculator::Eta.new("BUS3", "08:10:00", 0, "08:10:00", 60, "60m")
+    ]
+
+    matched = watch.matching_eta(etas, now:)
+    assert_equal "BUS2", matched.vehicle_prefix
+
+    far_only = [ etas.last ]
+    assert_nil watch.matching_eta(far_only, now:)
+  end
+end

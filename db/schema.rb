@@ -10,5 +10,25 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 0) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_173100) do
+  create_table "commute_watches", force: :cascade do |t|
+    t.string "label", null: false
+    t.string "route_id", null: false
+    t.string "route_name"
+    t.string "shape_id", null: false
+    t.string "direction_headsign"
+    t.string "stop_id", null: false
+    t.string "stop_name"
+    t.string "target_time", null: false
+    t.string "days_of_week", default: "1,2,3,4,5", null: false
+    t.integer "window_minutes", default: 30, null: false
+    t.integer "notify_before_minutes", default: 15, null: false
+    t.boolean "active", default: true, null: false
+    t.string "last_notified_trip_id"
+    t.datetime "last_notified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active"], name: "index_commute_watches_on_active"
+    t.index ["route_id", "shape_id", "stop_id"], name: "index_commute_watches_on_route_id_and_shape_id_and_stop_id"
+  end
 end

@@ -1,28 +1,29 @@
 ## 🗺️ Project Roadmap
 
-Welcome to the Onibus Pulse roadmap! This document outlines our planned features and improvements. We're excited to make the app even better and welcome community feedback.
+**Onibus Pulse** turns bus tracking from a *passive* lookup into a *proactive* commute companion: instead of opening `onibus.info` every day to check the same bus at the same stop, you pin your regular bus, stop, and target time window so the app watches the right pass for you and notifies you when it is approaching or delayed.
 
 ---
 
-### 🎯 Near-Term Goals (Up Next)
+### ✅ Phase 1 — Pinned Commutes & Time Windows *(Implemented)*
 
-*These are our highest-priority features currently in planning or active development.*
+- [x] **📌 Pin Bus, Stop & Target Time (`CommuteWatch`)**
+  - Pin any route, direction, and stop directly from the live ETA screen with a custom label (e.g., *"Going to College"*), target time (e.g., `07:30`), days of week, watch window (`±` minutes), and alert lead time.
+  - One-tap access to pinned commutes at the top of the home screen with Pause/Resume, Edit, and Remove controls.
+  - Time-window matching logic (`CommuteWatch#active_at?` and `#matching_eta`) to isolate the specific daily pass close to your target time.
 
-- [ ] **⭐ Favorites & Offline Caching**
-  - *Description:* Save your most-used routes and stops for one-tap access. Key data will be cached to work even when you're offline or have a poor connection.
+---
 
-- [ ] **🔭 Multi-Route Watch Mode**
-  - *Description:* Create a custom dashboard to monitor live ETAs from several different routes and stops on a single screen. Perfect for commuters with transfer points.
+### 🎯 Phase 2 — Proactive Web Push Notifications *(Up Next)*
 
-### 🚀 Mid-Term Goals (Coming Soon)
+- [ ] **🔔 PWA Web Push Subscriptions**
+  - Enable the Rails 8 PWA manifest and service worker (`app/views/pwa/`) with VAPID Web Push subscriptions (`web-push` gem) so riders can receive native phone and desktop notifications without an app store install.
+- [ ] **⏱️ Solid Queue Commute Monitor Job**
+  - Recurring background job checking active `CommuteWatch` windows every minute via `OnibusPulse::TransitService#stop_etas`.
+  - Sends deduplicated notifications when the target bus enters the alert threshold (`notify_before_minutes`) or experiences a significant delay change.
 
-*Features we're planning to tackle after completing our near-term goals.*
+---
 
-- [ ] **📍 Map Geofencing & Trip Alerts**
-  - *Description:* Get a notification when your bus is approaching your stop or when you're nearing your destination. No more staring at the map!
+### 🚀 Phase 3 — Natural-Language AI Layer (RubyLLM) *(Planned)*
 
-- [ ] **📊 Crowdsourced Accuracy Feedback**
-  - *Description:* A simple way for users to report if an ETA was accurate. This data will help us fine-tune our ETA engine over time.
-
-- [ ] **📉 Low-Data "Text" Mode**
-  - *Description:* An ultra-lightweight interface that provides essential ETA information with minimal data usage, ideal for slow networks or tight data plans.
+- [ ] **💬 RubyLLM Transit Assistant**
+  - Add `RubyLLM::Tool` classes backed by `OnibusPulse::TransitService` and `CommuteWatch` so riders can ask natural-language questions (*"Should I leave for college now?"*, *"Pin line 0041 at Rua Blumenau 675 on weekdays around 07:30"*).

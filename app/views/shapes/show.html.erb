@@ -22,7 +22,7 @@
       </div>
     <% else %>
       <% @stops.each do |stop| %>
-        <%= link_to eta_path(@route_id, @shape_id, stop[:stop_id]), class: "stop-item" do %>
+        <%= link_to eta_path(@route_id, @shape_id, stop[:stop_id], stop_name: stop[:stop_name], direction_headsign: params[:direction_headsign]), class: "stop-item" do %>
           <div class="stop-indicator">
             <div class="timeline-line"></div>
             <span class="stop-dot" aria-hidden="true"></span>
