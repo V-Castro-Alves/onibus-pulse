@@ -1,22 +1,16 @@
 services:
-  backend:
+  web:
     build:
-      context: ./onibus_pulse_backend
-    container_name: onibus_pulse_backend
+      context: .
+      target: dev
     ports:
-      - "8000:8000"
-    volumes:
-      - ./onibus_pulse_backend:/app
+      - "3000:3000"
     environment:
-      - PYTHONUNBUFFERED=1
-    restart: always
+      RAILS_ENV: development
+      TRANSIT_TIME_ZONE: ${TRANSIT_TIME_ZONE:-America/Sao_Paulo}
+    volumes:
+      - .:/rails
+      - bundle_cache:/usr/local/bundle
 
-  frontend:
-    build:
-      context: ./onibus_pulse_frontend
-    container_name: onibus_pulse_frontend
-    ports:
-      - "80:80"
-    depends_on:
-      - backend
-    restart: always
+volumes:
+  bundle_cache:

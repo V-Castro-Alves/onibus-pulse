@@ -1,0 +1,37 @@
+<% content_for :title, "Route #{@route_id} — Select Stop | Onibus Pulse" %>
+<% content_for :back_path, route_path(@route_id) %>
+
+<div class="stop-list-screen">
+  <div class="screen-header">
+    <h2 class="screen-title">Select Stop</h2>
+    <p class="screen-subtitle">Route <%= @route_id %></p>
+  </div>
+
+  <div class="stops-timeline">
+    <% if @error.present? %>
+      <div class="state-message error">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+        </svg>
+        <p><%= @error %></p>
+        <%= link_to "Retry", route_shape_path(@route_id, @shape_id), class: "retry-button" %>
+      </div>
+    <% elsif @stops.empty? %>
+      <div class="state-message">
+        <p>No stops found for this direction.</p>
+      </div>
+    <% else %>
+      <% @stops.each do |stop| %>
+        <%= link_to eta_path(@route_id, @shape_id, stop[:stop_id]), class: "stop-item" do %>
+          <div class="stop-indicator">
+            <div class="timeline-line"></div>
+            <span class="stop-dot" aria-hidden="true"></span>
+          </div>
+          <div class="stop-content">
+            <span class="stop-name"><%= stop[:stop_name] %></span>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

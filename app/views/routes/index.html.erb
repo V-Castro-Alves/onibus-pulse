@@ -1,0 +1,56 @@
+<% content_for :title, "Onibus Pulse — Bus Routes" %>
+
+<div class="home-screen">
+  <%= form_with url: root_path, method: :get, class: "search-container", data: { turbo_frame: "routes_list", controller: "search" } do |f| %>
+    <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+    </svg>
+    <%= f.search_field :q,
+      value: @query,
+      placeholder: "Search line number or name...",
+      class: "search-input",
+      autocomplete: "off",
+      data: { action: "input->search#submit" } %>
+  <% end %>
+
+  <%= turbo_frame_tag "routes_list" do %>
+    <div class="routes-list">
+      <% if @error.present? %>
+        <div class="state-message error">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+          </svg>
+          <p><%= @error %></p>
+          <%= link_to "Retry", root_path(q: @query.presence), class: "retry-button", data: { turbo_frame: "_top" } %>
+        </div>
+      <% elsif @routes.empty? %>
+        <div class="state-message">
+          <% if @query.present? %>
+            <p>No routes found matching "<%= @query %>"</p>
+          <% else %>
+            <p>No routes available right now.</p>
+          <% end %>
+        </div>
+      <% else %>
+        <% @routes.each do |route| %>
+          <%= link_to route_path(route[:route_id]), class: "route-card", data: { turbo_frame: "_top" } do %>
+            <div class="route-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
+              </svg>
+            </div>
+            <div class="route-info">
+              <span class="route-id"><%= route[:route_id] %></span>
+              <span class="route-name"><%= route[:route_long_name] %></span>
+            </div>
+            <div class="route-action">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+              </svg>
+            </div>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>
