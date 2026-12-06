@@ -4,6 +4,8 @@ module OnibusPulse
   class EtaCalculator
     class StopNotFoundError < StandardError; end
 
+    ACTIVE_TRIP_STATUSES = %w[LIVE READY PREPREADY].freeze
+
     Eta = Data.define(
       :vehicle_prefix,
       :scheduled_arrival,
@@ -21,21 +23,24 @@ module OnibusPulse
       @clock = clock
     end
 
-    def call(stop_times:, realtime_trips:, shape_id:, stop_id:)
+    def call(stop_times:, realtime_trips:, shape_id:, stop_id:, trip_schedules: {})
       target_stop = Array(stop_times).find { |stop| stop["stop_id"].to_s == stop_id.to_s }
       raise StopNotFoundError, "Stop #{stop_id} not found in shape #{shape_id}" unless target_stop
 
       now = @clock.call.in_time_zone(@zone)
-      live_vehicles = Array(realtime_trips).select do |vehicle|
-        vehicle["shape_id"].to_s == shape_id.to_s && vehicle["trip_status"] == "LIVE"
+      active_vehicles = Array(realtime_trips).select do |vehicle|
+        vehicle["shape_id"].to_s == shape_id.to_s &&
+          ACTIVE_TRIP_STATUSES.include?(vehicle["trip_status"].to_s)
       end
 
       scheduled_by_trip = Array(target_stop["times"]).each_with_object({}) do |entry, memo|
         memo[entry["trip_id"].to_s] = entry["arrival_time"]
       end
 
-      etas_with_delta = live_vehicles.filter_map do |vehicle|
-        sched_str = scheduled_by_trip[vehicle["trip_id"].to_s]
+      etas_with_delta = active_vehicles.filter_map do |vehicle|
+        trip_id = vehicle["trip_id"].to_s
+        sched_str = scheduled_by_trip[trip_id] ||
+                    arrival_time_from_trip_schedule(trip_schedules[trip_id], stop_id)
         next if sched_str.blank?
 
         build_eta(vehicle:, sched_str:, now:)
@@ -46,11 +51,19 @@ module OnibusPulse
 
     private
 
+    def arrival_time_from_trip_schedule(entries, stop_id)
+      entry = Array(entries).find { |s| s["stop_id"].to_s == stop_id.to_s }
+      entry&.dig("arrival_time")
+    end
+
     def build_eta(vehicle:, sched_str:, now:)
       sched_time = parse_scheduled_time(sched_str, now)
       return nil unless sched_time
 
-      delay = vehicle["trip_delay"].to_i
+      raw_delay = vehicle["trip_delay"].to_i
+      # Vehicles waiting at the terminal (READY/PREPREADY) report negative pre-departure
+      # countdowns in trip_delay; clamp to 0 so scheduled departure is not shifted earlier.
+      delay = vehicle["trip_status"].to_s == "LIVE" ? raw_delay : [ 0, raw_delay ].max
       eta_time = sched_time + delay.seconds
       remaining_seconds = (eta_time - now).to_f
       remaining_minutes = [ 0, (remaining_seconds / 60.0).floor ].max

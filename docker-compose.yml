@@ -4,7 +4,7 @@ services:
       context: .
       target: dev
     ports:
-      - "3000:3000"
+      - "${PORT:-3000}:3000"
     environment:
       RAILS_ENV: development
       TRANSIT_TIME_ZONE: ${TRANSIT_TIME_ZONE:-America/Sao_Paulo}

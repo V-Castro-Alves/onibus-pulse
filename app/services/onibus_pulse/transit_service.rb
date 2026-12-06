@@ -95,11 +95,19 @@ module OnibusPulse
       end
 
       realtime_trips = @client.realtime_trips(route_id)
-      etas = @eta_calculator.call(
+      trip_schedules = fetch_missing_trip_schedules(
         stop_times: stop_times,
         realtime_trips: realtime_trips,
         shape_id: shape_id,
         stop_id: stop_id
+      )
+
+      etas = @eta_calculator.call(
+        stop_times: stop_times,
+        realtime_trips: realtime_trips,
+        shape_id: shape_id,
+        stop_id: stop_id,
+        trip_schedules: trip_schedules
       )
 
       status = etas.empty? ? :empty : :ok
@@ -108,6 +116,28 @@ module OnibusPulse
       EtaResult.new(status: :not_found, etas: [], fetched_at:, error: e.message)
     rescue UpstreamError => e
       EtaResult.new(status: :unavailable, etas: [], fetched_at:, error: e.message)
+    end
+
+    private
+
+    def fetch_missing_trip_schedules(stop_times:, realtime_trips:, shape_id:, stop_id:)
+      target_stop = Array(stop_times).find { |stop| stop["stop_id"].to_s == stop_id.to_s }
+      return {} unless target_stop
+
+      known_trip_ids = Array(target_stop["times"]).map { |entry| entry["trip_id"].to_s }
+      missing_trip_ids = Array(realtime_trips).filter_map do |vehicle|
+        next unless vehicle["shape_id"].to_s == shape_id.to_s
+        next unless EtaCalculator::ACTIVE_TRIP_STATUSES.include?(vehicle["trip_status"].to_s)
+
+        trip_id = vehicle["trip_id"].to_s
+        trip_id unless trip_id.blank? || known_trip_ids.include?(trip_id)
+      end.uniq
+
+      missing_trip_ids.each_with_object({}) do |trip_id, schedules|
+        schedules[trip_id] = @cache.fetch("onibus_pulse/trips/#{trip_id}/stop_times", expires_in: STATIC_CACHE_TTL) do
+          Array(@client.trip_stop_times(trip_id))
+        end
+      end
     end
   end
 end

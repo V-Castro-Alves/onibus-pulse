@@ -46,6 +46,33 @@ module OnibusPulse
       assert_not_nil result.error
     end
 
+    test "fetches per-trip stop times when an active trip is missing from shape schedule" do
+      travel_to ActiveSupport::TimeZone["America/Sao_Paulo"].local(2026, 6, 15, 13, 52, 0) do
+        stub_request(:get, "https://onibus.info/api/stoptimes/shape/0130-1")
+          .to_return(status: 200, body: [ { stop_id: "2558", times: [] } ].to_json)
+        stub_request(:get, "https://onibus.info/api/stoptrips/-0130")
+          .to_return(
+            status: 200,
+            body: [
+              { shape_id: "0130-1", trip_status: "LIVE", trip_id: "T-LIVE-1", trip_delay: 240, vehicle_prefix: "2601" }
+            ].to_json
+          )
+        stub_request(:get, "https://onibus.info/api/stoptimes/T-LIVE-1")
+          .to_return(
+            status: 200,
+            body: [ { stop_id: "2558", arrival_time: "13:50:00" } ].to_json
+          )
+
+        service = TransitService.new(client: Client.new(cookie_refresher: -> { nil }))
+        result = service.stop_etas(route_id: "0130", shape_id: "0130-1", stop_id: "2558")
+
+        assert_equal :ok, result.status
+        assert_equal 1, result.etas.length
+        assert_equal "2601", result.etas.first.vehicle_prefix
+        assert_equal "13:54:00", result.etas.first.eta_time
+      end
+    end
+
     test "returns empty result when no live vehicles are active" do
       stub_request(:get, "https://onibus.info/api/stoptimes/shape/SH1")
         .to_return(status: 200, body: [ { stop_id: "ST1", times: [] } ].to_json)

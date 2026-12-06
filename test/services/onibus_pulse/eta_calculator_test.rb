@@ -81,6 +81,57 @@ module OnibusPulse
       assert_equal "00:20:00", results[1].eta_time
     end
 
+    test "includes READY and PREPREADY trips with negative pre-departure delay clamped to zero" do
+      now = @zone.local(2026, 6, 15, 13, 50, 0)
+      calculator = EtaCalculator.new(time_zone: "America/Sao_Paulo", clock: -> { now })
+
+      stop_times = [
+        {
+          "stop_id" => "2553",
+          "times" => [
+            { "trip_id" => "T1", "arrival_time" => "13:55:00" },
+            { "trip_id" => "T2", "arrival_time" => "14:15:00" }
+          ]
+        }
+      ]
+      realtime_trips = [
+        { "shape_id" => "0041-0", "trip_status" => "PREPREADY", "trip_id" => "T1", "trip_delay" => -48, "vehicle_prefix" => "2601" },
+        { "shape_id" => "0041-0", "trip_status" => "READY", "trip_id" => "T2", "trip_delay" => 120, "vehicle_prefix" => "2401" }
+      ]
+
+      results = calculator.call(stop_times:, realtime_trips:, shape_id: "0041-0", stop_id: "2553")
+
+      assert_equal %w[2601 2401], results.map(&:vehicle_prefix)
+      assert_equal 0, results[0].delay_seconds
+      assert_equal "13:55:00", results[0].eta_time
+      assert_equal 5, results[0].remaining_minutes
+
+      assert_equal 120, results[1].delay_seconds
+      assert_equal "14:17:00", results[1].eta_time
+    end
+
+    test "falls back to per-trip schedule when in-progress trip is omitted from shape schedule" do
+      now = @zone.local(2026, 6, 15, 13, 52, 0)
+      calculator = EtaCalculator.new(time_zone: "America/Sao_Paulo", clock: -> { now })
+
+      stop_times = [ { "stop_id" => "2558", "times" => [] } ]
+      realtime_trips = [
+        { "shape_id" => "0130-1", "trip_status" => "LIVE", "trip_id" => "T-DOM-17-30-0130-1", "trip_delay" => 278, "vehicle_prefix" => "2601" }
+      ]
+      trip_schedules = {
+        "T-DOM-17-30-0130-1" => [
+          { "stop_id" => "2558", "arrival_time" => "13:49:00" }
+        ]
+      }
+
+      results = calculator.call(stop_times:, realtime_trips:, shape_id: "0130-1", stop_id: "2558", trip_schedules:)
+
+      assert_equal 1, results.length
+      assert_equal "2601", results.first.vehicle_prefix
+      assert_equal "13:53:38", results.first.eta_time
+      assert_equal 1, results.first.remaining_minutes
+    end
+
     test "raises StopNotFoundError when stop is not in shape" do
       calculator = EtaCalculator.new(time_zone: "America/Sao_Paulo", clock: -> { @zone.local(2026, 6, 15, 12, 0, 0) })
 

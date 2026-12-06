@@ -42,6 +42,10 @@ module OnibusPulse
       get("stoptimes/shape/#{shape_id}")
     end
 
+    def trip_stop_times(trip_id)
+      get("stoptimes/#{trip_id}")
+    end
+
     def realtime_trips(route_id)
       get("stoptrips/-#{route_id}", referer: "#{BASE_URL}/linhas/#{route_id}")
     end
