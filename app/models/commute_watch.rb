@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class CommuteWatch < ApplicationRecord
+  belongs_to :user
+
   DAY_NAMES = {
     1 => "Mon",
     2 => "Tue",

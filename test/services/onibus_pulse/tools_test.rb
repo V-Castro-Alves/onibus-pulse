@@ -85,7 +85,8 @@ module OnibusPulse
     end
 
     test "PinCommuteWatchTool creates a watch and ListCommuteWatchesTool returns it" do
-      pin_tool = Tools::PinCommuteWatchTool.new
+      user = create_user
+      pin_tool = Tools::PinCommuteWatchTool.new(user: user)
       created = pin_tool.execute(
         label: "Going to College",
         route_id: "0041",
@@ -99,7 +100,7 @@ module OnibusPulse
       assert_equal "created", created[:status]
       assert_equal "Weekdays", created[:days]
 
-      list_tool = Tools::ListCommuteWatchesTool.new
+      list_tool = Tools::ListCommuteWatchesTool.new(user: user)
       listed = list_tool.execute
       assert_equal 1, listed[:count]
       assert_equal "Going to College", listed[:watches].first[:label]

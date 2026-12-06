@@ -7,6 +7,7 @@ services:
       - "${PORT:-3000}:3000"
     environment:
       RAILS_ENV: development
+      SOLID_QUEUE_IN_PUMA: "true"
       TRANSIT_TIME_ZONE: ${TRANSIT_TIME_ZONE:-America/Sao_Paulo}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}

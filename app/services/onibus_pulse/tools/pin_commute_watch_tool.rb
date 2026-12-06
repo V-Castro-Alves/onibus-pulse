@@ -4,16 +4,23 @@ module OnibusPulse
   module Tools
     class PinCommuteWatchTool < RubyLLM::Tool
       description "Pin a new commute watch so Onibus Pulse tracks a specific bus/stop around a target time and sends Web Push alerts."
-      param :label, desc: "Friendly name for the commute (for example: 'Going to College')"
-      param :route_id, desc: "Bus line ID (for example: '0041')"
-      param :shape_id, desc: "Direction shape ID (for example: '0041-0')"
-      param :stop_id, desc: "Stop ID (for example: '2553')"
-      param :target_time, desc: "Target arrival time in 24-hour HH:MM format (for example: '07:30')"
-      param :stop_name, desc: "Human-readable stop name", required: false
-      param :direction_headsign, desc: "Direction headsign", required: false
-      param :days_of_week, desc: "Comma-separated ISO weekday numbers 1(Mon)..7(Sun), default '1,2,3,4,5'", required: false
-      param :notify_before_minutes, desc: "Minutes before arrival to send alert (1..60, default 15)", required: false
-      param :window_minutes, desc: "Watch window in +/- minutes around target_time (5..120, default 30)", required: false
+      parameters do
+        string :label, description: "Friendly name for the commute (for example: 'Going to College')"
+        string :route_id, description: "Bus line ID (for example: '0041')"
+        string :shape_id, description: "Direction shape ID (for example: '0041-0')"
+        string :stop_id, description: "Stop ID (for example: '2553')"
+        string :target_time, description: "Target arrival time in 24-hour HH:MM format (for example: '07:30')"
+        string :stop_name, description: "Human-readable stop name", required: false
+        string :direction_headsign, description: "Direction headsign", required: false
+        string :days_of_week, description: "Comma-separated ISO weekday numbers 1(Mon)..7(Sun), default '1,2,3,4,5'", required: false
+        integer :notify_before_minutes, description: "Minutes before arrival to send alert (1..60, default 15)", required: false
+        integer :window_minutes, description: "Watch window in +/- minutes around target_time (5..120, default 30)", required: false
+      end
+
+      def initialize(user: nil)
+        super()
+        @user = user
+      end
 
       def execute(
         label:,
@@ -27,7 +34,9 @@ module OnibusPulse
         notify_before_minutes: 15,
         window_minutes: 30
       )
-        watch = CommuteWatch.new(
+        return { status: "error", errors: [ "Sign in required to pin commutes" ] } unless @user
+
+        watch = @user.commute_watches.new(
           label: label,
           route_id: route_id,
           shape_id: shape_id,

@@ -1,0 +1,56 @@
+<%= turbo_frame_tag "hero_watch" do %>
+  <%= link_to eta_path(
+        @commute_watch.route_id,
+        @commute_watch.shape_id,
+        @commute_watch.stop_id,
+        stop_name: @commute_watch.stop_name,
+        direction_headsign: @commute_watch.direction_headsign
+      ),
+      class: "hero-commute-card",
+      data: { turbo_frame: "_top" } do %>
+    <div class="hero-top">
+      <div class="hero-eyebrow">
+        <span class="live-dot <%= @result.status == :ok && @matched_eta ? 'is-live' : 'is-idle' %>"></span>
+        <span><%= @commute_watch.active_at? ? "Active Now" : "Next Commute" %></span>
+      </div>
+      <span class="line-badge">Line <%= @commute_watch.route_id %></span>
+    </div>
+
+    <div class="hero-body">
+      <div class="hero-info">
+        <h2 class="hero-label"><%= @commute_watch.label %></h2>
+        <p class="hero-stop"><%= @commute_watch.stop_name.presence || "Stop #{@commute_watch.stop_id}" %></p>
+      </div>
+
+      <div class="hero-countdown">
+        <% if @result.status == :ok && @matched_eta %>
+          <% if @matched_eta.status == "Arrived" %>
+            <span class="hero-number arrived">Now</span>
+          <% else %>
+            <span class="hero-number"><%= @matched_eta.remaining_minutes %></span>
+            <span class="hero-unit">min</span>
+          <% end %>
+        <% else %>
+          <span class="hero-number muted"><%= @commute_watch.target_time %></span>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="hero-footer">
+      <% if @result.status == :ok && @matched_eta %>
+        <span class="hero-meta tabular">
+          Bus #<%= @matched_eta.vehicle_prefix %> &middot; ETA <%= @matched_eta.eta_time %>
+        </span>
+        <span class="status-pill <%= @matched_eta.delay_seconds >= 300 ? 'severe' : (@matched_eta.delay_seconds > 60 ? 'delayed' : 'on-time') %>">
+          <%= @matched_eta.delay_seconds > 60 ? "+#{@matched_eta.delay_seconds / 60}m delay" : "On time" %>
+        </span>
+      <% elsif @result.status == :unavailable %>
+        <span class="hero-meta">Live feed unavailable &middot; Target <%= @commute_watch.target_time %></span>
+        <span class="status-pill muted">Offline</span>
+      <% else %>
+        <span class="hero-meta">Target <%= @commute_watch.target_time %> &middot; <%= @commute_watch.days_summary %></span>
+        <span class="status-pill muted">No live bus yet</span>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

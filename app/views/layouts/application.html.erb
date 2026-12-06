@@ -28,31 +28,36 @@
     <div class="app-container">
       <header class="app-header">
         <div class="header-content">
-          <% if content_for?(:back_path) %>
-            <%= link_to yield(:back_path), class: "back-button", aria: { label: "Go back" } do %>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m15 18-6-6 6-6"/>
-              </svg>
+          <div class="header-left">
+            <% if content_for?(:back_path) %>
+              <%= link_to yield(:back_path), class: "back-button", aria: { label: "Go back" } do %>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m15 18-6-6 6-6"/>
+                </svg>
+              <% end %>
             <% end %>
-          <% end %>
 
-          <%= link_to root_path, class: "brand" do %>
-            <svg class="brand-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
-            </svg>
-            <h1>Onibus Pulse</h1>
-          <% end %>
+            <%= link_to root_path, class: "brand" do %>
+              <span class="brand-mark" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
+                </svg>
+              </span>
+              <h1>Onibus Pulse</h1>
+            <% end %>
+          </div>
 
-          <%= link_to assistant_path, class: "header-ai-link", title: "Ask AI Assistant" do %>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
-            </svg>
-            <span>Ask AI</span>
-          <% end %>
+          <nav class="segmented-nav" aria-label="Primary">
+            <%= link_to "Commutes", root_path, class: "seg-item #{controller_name == 'assistant' ? '' : 'is-active'}" %>
+            <%= link_to "Ask AI", assistant_path, class: "seg-item #{controller_name == 'assistant' ? 'is-active' : ''}" %>
+          </nav>
 
-          <div class="status-indicator">
-            <span class="pulse-dot"></span>
-            <span class="status-text">Live</span>
+          <div class="header-right">
+            <% if authenticated? %>
+              <%= button_to "Sign out", session_path, method: :delete, class: "header-auth-link", title: current_user.email_address %>
+            <% else %>
+              <%= link_to "Sign in", new_session_path, class: "header-auth-link" %>
+            <% end %>
           </div>
         </div>
       </header>

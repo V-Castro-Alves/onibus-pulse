@@ -3,6 +3,11 @@
 require "test_helper"
 
 class AssistantControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = create_user
+    sign_in_as(@user)
+  end
+
   test "GET /assistant renders chat interface" do
     get assistant_path
     assert_response :success
@@ -26,8 +31,8 @@ class AssistantControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "DELETE /assistant clears conversation history" do
-    AssistantMessage.create!(role: "user", content: "Hi")
-    AssistantMessage.create!(role: "assistant", content: "Hello!")
+    @user.assistant_messages.create!(role: "user", content: "Hi")
+    @user.assistant_messages.create!(role: "assistant", content: "Hello!")
 
     assert_difference("AssistantMessage.count", -2) do
       delete assistant_path

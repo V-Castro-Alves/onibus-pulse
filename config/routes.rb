@@ -12,9 +12,13 @@ Rails.application.routes.draw do
   get "stops/:shape_id", to: "shapes#stops", as: :shape_stops
   get "eta/:route_id/:shape_id/:stop_id", to: "etas#show", as: :eta
 
+  resource :session, only: %i[new create destroy]
+  resource :registration, only: %i[new create]
+
   resources :commute_watches, only: %i[index new create edit update destroy] do
     member do
       patch :toggle
+      get :live_card
     end
   end
 

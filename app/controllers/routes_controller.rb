@@ -4,11 +4,13 @@ class RoutesController < ApplicationController
 
     respond_to do |format|
       format.html do
-        @commute_watches = CommuteWatch.ordered
+        @commute_watches = authenticated? ? current_user.commute_watches.ordered : []
+        @hero_watch = select_hero_watch(@commute_watches)
         @routes = transit_service.flat_routes(query: @query)
         @error = nil
       rescue OnibusPulse::UpstreamError
-        @commute_watches ||= CommuteWatch.ordered
+        @commute_watches ||= authenticated? ? current_user.commute_watches.ordered : []
+        @hero_watch ||= select_hero_watch(@commute_watches)
         @routes = []
         @error = "Could not load bus routes right now. Please try again."
       end
@@ -52,5 +54,14 @@ class RoutesController < ApplicationController
       end
       format.json { render json: { error: "Failed to fetch route directions" }, status: :bad_gateway }
     end
+  end
+
+  private
+
+  def select_hero_watch(watches)
+    enabled = watches.select(&:active?)
+    return nil if enabled.empty?
+
+    enabled.find { |w| w.active_at? } || enabled.first
   end
 end

@@ -1,0 +1,50 @@
+<% content_for :title, "Create Account | Onibus Pulse" %>
+<% content_for :back_path, root_path %>
+
+<div class="watch-screen">
+  <div class="screen-header">
+    <h2 class="screen-title">Create Account</h2>
+    <p class="screen-subtitle">Pin your regular buses once and get proactive alerts on every device you sign in to.</p>
+  </div>
+
+  <%= form_with model: @user, url: registration_path, class: "watch-form" do |f| %>
+    <% if @user.errors.any? %>
+      <div class="form-errors" role="alert">
+        <p><strong>Please fix the following:</strong></p>
+        <ul>
+          <% @user.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <div class="form-field">
+      <%= f.label :name, "Name (optional)" %>
+      <%= f.text_field :name, autofocus: true, autocomplete: "name", placeholder: "Vitor", class: "text-input" %>
+    </div>
+
+    <div class="form-field">
+      <%= f.label :email_address, "Email" %>
+      <%= f.email_field :email_address, required: true, autocomplete: "username", placeholder: "you@example.com", class: "text-input" %>
+    </div>
+
+    <div class="form-field">
+      <%= f.label :password, "Password (min 8 characters)" %>
+      <%= f.password_field :password, required: true, autocomplete: "new-password", minlength: 8, placeholder: "••••••••", class: "text-input" %>
+    </div>
+
+    <div class="form-field">
+      <%= f.label :password_confirmation, "Confirm password" %>
+      <%= f.password_field :password_confirmation, required: true, autocomplete: "new-password", minlength: 8, placeholder: "••••••••", class: "text-input" %>
+    </div>
+
+    <div class="form-actions">
+      <%= f.submit "Create account", class: "primary-button" %>
+    </div>
+
+    <p class="auth-switch">
+      Already have an account? <%= link_to "Sign in", new_session_path, class: "action-link" %>
+    </p>
+  <% end %>
+</div>

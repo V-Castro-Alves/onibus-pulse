@@ -5,8 +5,14 @@ module OnibusPulse
     class ListCommuteWatchesTool < RubyLLM::Tool
       description "List the user's pinned commutes (CommuteWatch) including route, stop, target time, days, and active status."
 
+      def initialize(user: nil)
+        super()
+        @user = user
+      end
+
       def execute
-        watches = CommuteWatch.ordered.map do |watch|
+        scope = @user ? @user.commute_watches.ordered : CommuteWatch.none
+        watches = scope.map do |watch|
           {
             id: watch.id,
             label: watch.label,

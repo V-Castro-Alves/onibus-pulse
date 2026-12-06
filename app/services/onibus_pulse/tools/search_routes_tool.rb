@@ -4,7 +4,9 @@ module OnibusPulse
   module Tools
     class SearchRoutesTool < RubyLLM::Tool
       description "Search bus routes by line number or route name. Returns up to 20 matching routes."
-      param :query, desc: "Line number or part of the route name (optional)", required: false
+      parameters do
+        string :query, description: "Line number or part of the route name (optional)", required: false
+      end
 
       def initialize(transit_service: OnibusPulse::TransitService.new)
         super()

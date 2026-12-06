@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 class AssistantController < ApplicationController
+  before_action :require_authentication
+
   HISTORY_LIMIT = 10
 
   def show
-    @messages = AssistantMessage.chronological
+    @messages = current_user.assistant_messages.chronological
     @configured = assistant.configured?
     @active_model = assistant.active_model
   end
@@ -15,13 +17,13 @@ class AssistantController < ApplicationController
       return respond_with_error("Please enter a question.", status: :unprocessable_entity)
     end
 
-    history = AssistantMessage.chronological.last(HISTORY_LIMIT).map do |msg|
+    history = current_user.assistant_messages.chronological.last(HISTORY_LIMIT).map do |msg|
       { role: msg.role, content: msg.content }
     end
 
-    @user_message = AssistantMessage.create!(role: "user", content: prompt)
+    @user_message = current_user.assistant_messages.create!(role: "user", content: prompt)
     reply_text = assistant.ask(prompt, history:)
-    @assistant_message = AssistantMessage.create!(role: "assistant", content: reply_text)
+    @assistant_message = current_user.assistant_messages.create!(role: "assistant", content: reply_text)
 
     respond_to do |format|
       format.turbo_stream
@@ -36,14 +38,14 @@ class AssistantController < ApplicationController
   end
 
   def destroy
-    AssistantMessage.delete_all
+    current_user.assistant_messages.delete_all
     redirect_to assistant_path, notice: "Started a fresh conversation."
   end
 
   private
 
   def assistant
-    @assistant ||= OnibusPulse::Assistant.new(transit_service:)
+    @assistant ||= OnibusPulse::Assistant.new(transit_service:, user: current_user)
   end
 
   def respond_with_error(message, status:)

@@ -1,9 +1,12 @@
 # frozen_string_literal: true
 
 class PushSubscriptionsController < ApplicationController
+  before_action :require_authentication
+
   def create
     subscription = PushSubscription.find_or_initialize_by(endpoint: subscription_params[:endpoint])
     subscription.assign_attributes(
+      user: current_user,
       p256dh_key: subscription_params[:p256dh_key],
       auth_key: subscription_params[:auth_key],
       user_agent: request.user_agent&.truncate(255)
@@ -17,7 +20,7 @@ class PushSubscriptionsController < ApplicationController
   end
 
   def destroy
-    subscription = PushSubscription.find_by(endpoint: params[:endpoint])
+    subscription = current_user.push_subscriptions.find_by(endpoint: params[:endpoint])
     subscription&.destroy
     head :no_content
   end
@@ -30,8 +33,9 @@ class PushSubscriptionsController < ApplicationController
 
     delivered = notifier.broadcast(
       title: "Onibus Pulse",
-      body: "Web Push notifications are active! You'll be alerted when your pinned buses approach.",
-      path: root_path
+      body: "Web Push notifications are active for #{current_user.display_name}! You'll be alerted when your pinned buses approach.",
+      path: root_path,
+      subscriptions: current_user.push_subscriptions
     )
 
     render json: { delivered: delivered }, status: :ok

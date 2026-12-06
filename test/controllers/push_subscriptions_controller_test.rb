@@ -3,6 +3,11 @@
 require "test_helper"
 
 class PushSubscriptionsControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = create_user
+    sign_in_as(@user)
+  end
+
   test "POST /push_subscriptions creates or updates a subscription and DELETE removes it" do
     assert_difference("PushSubscription.count", 1) do
       post push_subscriptions_path, params: {

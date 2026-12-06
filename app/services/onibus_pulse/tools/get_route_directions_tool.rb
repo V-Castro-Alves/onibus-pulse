@@ -4,7 +4,9 @@ module OnibusPulse
   module Tools
     class GetRouteDirectionsTool < RubyLLM::Tool
       description "Get available directions (shapes and headsigns) for a specific bus route ID."
-      param :route_id, desc: "Bus line ID (for example: '0041' or '0130')"
+      parameters do
+        string :route_id, description: "Bus line ID (for example: '0041' or '0130')"
+      end
 
       def initialize(transit_service: OnibusPulse::TransitService.new)
         super()

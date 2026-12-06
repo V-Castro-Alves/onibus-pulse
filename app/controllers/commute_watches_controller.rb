@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 class CommuteWatchesController < ApplicationController
-  before_action :set_commute_watch, only: %i[edit update destroy toggle]
+  before_action :require_authentication
+  before_action :set_commute_watch, only: %i[edit update destroy toggle live_card]
 
   def index
-    @commute_watches = CommuteWatch.ordered
+    @commute_watches = current_user.commute_watches.ordered
 
     respond_to do |format|
       format.html { redirect_to root_path }
@@ -13,7 +14,7 @@ class CommuteWatchesController < ApplicationController
   end
 
   def new
-    @commute_watch = CommuteWatch.new(
+    @commute_watch = current_user.commute_watches.new(
       route_id: params[:route_id],
       route_name: params[:route_name],
       shape_id: params[:shape_id],
@@ -26,7 +27,7 @@ class CommuteWatchesController < ApplicationController
   end
 
   def create
-    @commute_watch = CommuteWatch.new(commute_watch_params)
+    @commute_watch = current_user.commute_watches.new(commute_watch_params)
 
     if @commute_watch.save
       redirect_to root_path, notice: "Pinned \"#{@commute_watch.label}\" for #{@commute_watch.target_time}."
@@ -57,10 +58,20 @@ class CommuteWatchesController < ApplicationController
     redirect_to root_path
   end
 
+  def live_card
+    @result = transit_service.stop_etas(
+      route_id: @commute_watch.route_id,
+      shape_id: @commute_watch.shape_id,
+      stop_id: @commute_watch.stop_id
+    )
+    @matched_eta = @commute_watch.matching_eta(@result.etas) || @result.etas.first
+    @time_zone = ActiveSupport::TimeZone[Rails.configuration.x.transit_time_zone] || ActiveSupport::TimeZone["UTC"]
+  end
+
   private
 
   def set_commute_watch
-    @commute_watch = CommuteWatch.find(params[:id])
+    @commute_watch = current_user.commute_watches.find(params[:id])
   end
 
   def commute_watch_params

@@ -12,14 +12,14 @@ class CheckCommuteWatchesJob < ApplicationJob
   )
     return 0 unless notifier.configured?
 
-    subscriptions = PushSubscription.all.to_a
-    return 0 if subscriptions.empty?
-
     notified_count = 0
     zone = ActiveSupport::TimeZone[Rails.configuration.x.transit_time_zone] || ActiveSupport::TimeZone["UTC"]
 
-    CommuteWatch.enabled.find_each do |watch|
+    CommuteWatch.enabled.includes(user: :push_subscriptions).find_each do |watch|
       next unless watch.active_at?(now)
+
+      subscriptions = watch.user&.push_subscriptions&.to_a
+      next if subscriptions.blank?
 
       result = transit_service.stop_etas(
         route_id: watch.route_id,

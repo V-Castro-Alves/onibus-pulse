@@ -4,8 +4,10 @@ module OnibusPulse
   module Tools
     class GetShapeStopsTool < RubyLLM::Tool
       description "List or search ordered bus stops along a specific direction (shape_id)."
-      param :shape_id, desc: "Direction shape ID (for example: '0041-0')"
-      param :query, desc: "Optional stop name filter (for example: 'Blumenau' or 'Terminal Norte')", required: false
+      parameters do
+        string :shape_id, description: "Direction shape ID (for example: '0041-0')"
+        string :query, description: "Optional stop name filter (for example: 'Blumenau' or 'Terminal Norte')", required: false
+      end
 
       def initialize(transit_service: OnibusPulse::TransitService.new)
         super()

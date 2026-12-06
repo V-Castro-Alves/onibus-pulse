@@ -4,9 +4,11 @@ module OnibusPulse
   module Tools
     class GetStopEtasTool < RubyLLM::Tool
       description "Get live real-time bus arrival ETAs for a specific route, direction shape, and stop."
-      param :route_id, desc: "Bus line ID (for example: '0041')"
-      param :shape_id, desc: "Direction shape ID (for example: '0041-0')"
-      param :stop_id, desc: "Stop ID (for example: '2553')"
+      parameters do
+        string :route_id, description: "Bus line ID (for example: '0041')"
+        string :shape_id, description: "Direction shape ID (for example: '0041-0')"
+        string :stop_id, description: "Stop ID (for example: '2553')"
+      end
 
       def initialize(transit_service: OnibusPulse::TransitService.new)
         super()

@@ -4,6 +4,8 @@ require "test_helper"
 
 class CommuteWatchesControllerTest < ActionDispatch::IntegrationTest
   setup do
+    @user = create_user
+    sign_in_as(@user)
     stub_request(:get, "https://onibus.info/api/routes/group")
       .to_return(status: 200, body: [].to_json)
   end
@@ -83,6 +85,38 @@ class CommuteWatchesControllerTest < ActionDispatch::IntegrationTest
       delete commute_watch_path(watch)
     end
     assert_redirected_to root_path
+  end
+
+  test "GET /commute_watches/:id/live_card renders Next-Up hero Turbo Frame with live ETA" do
+    travel_to ActiveSupport::TimeZone["America/Sao_Paulo"].local(2026, 6, 15, 7, 25, 0) do
+      watch = @user.commute_watches.create!(
+        label: "Going to College",
+        route_id: "0041",
+        shape_id: "0041-0",
+        stop_id: "2553",
+        stop_name: "Terminal Norte",
+        target_time: "07:30",
+        days_of_week: "1,2,3,4,5"
+      )
+
+      stub_request(:get, "https://onibus.info/api/stoptimes/shape/0041-0")
+        .to_return(
+          status: 200,
+          body: [ { stop_id: "2553", times: [ { trip_id: "T1", arrival_time: "07:30:00" } ] } ].to_json
+        )
+      stub_request(:get, "https://onibus.info/api/stoptrips/-0041")
+        .to_return(
+          status: 200,
+          body: [ { shape_id: "0041-0", trip_status: "LIVE", trip_id: "T1", trip_delay: 0, vehicle_prefix: "2601" } ].to_json
+        )
+
+      get live_card_commute_watch_path(watch)
+      assert_response :success
+      assert_select "turbo-frame#hero_watch"
+      assert_select ".hero-label", "Going to College"
+      assert_select ".hero-number", "5"
+      assert_select ".status-pill.on-time", "On time"
+    end
   end
 
   test "POST /commute_watches rejects invalid payload with 422" do

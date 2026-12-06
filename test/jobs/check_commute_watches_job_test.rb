@@ -5,12 +5,19 @@ require "test_helper"
 class CheckCommuteWatchesJobTest < ActiveSupport::TestCase
   setup do
     @zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
-    @subscription = PushSubscription.create!(
+    @user = create_user(email: "alice@example.com")
+    @other_user = create_user(email: "bob@example.com")
+    @subscription = @user.push_subscriptions.create!(
       endpoint: "https://push.example.com/commuter",
       p256dh_key: "p256-key",
       auth_key: "auth-key"
     )
-    @watch = CommuteWatch.create!(
+    @other_subscription = @other_user.push_subscriptions.create!(
+      endpoint: "https://push.example.com/bob",
+      p256dh_key: "bob-p256",
+      auth_key: "bob-auth"
+    )
+    @watch = @user.commute_watches.create!(
       label: "Going to College",
       route_id: "0041",
       shape_id: "0041-0",
@@ -41,6 +48,7 @@ class CheckCommuteWatchesJobTest < ActiveSupport::TestCase
     count = CheckCommuteWatchesJob.new.perform(now:, transit_service: stub_eta_service, notifier:)
     assert_equal 1, count
     assert_equal 1, sent.size
+    assert_equal "https://push.example.com/commuter", sent.last[:endpoint]
     payload = JSON.parse(sent.last[:message])
     assert_equal "Going to College — Line 0041", payload["title"]
     assert_includes payload["body"], "Bus #2601 is 12 min away from Terminal Norte"

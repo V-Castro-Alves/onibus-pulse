@@ -5,7 +5,8 @@ require "test_helper"
 module OnibusPulse
   class WebPushNotifierTest < ActiveSupport::TestCase
     test "broadcasts JSON payload to all subscriptions when configured" do
-      PushSubscription.create!(
+      user = create_user
+      user.push_subscriptions.create!(
         endpoint: "https://push.example.com/device-1",
         p256dh_key: "p256-1",
         auth_key: "auth-1"
@@ -34,7 +35,8 @@ module OnibusPulse
     end
 
     test "returns 0 without sending when VAPID keys are not configured" do
-      PushSubscription.create!(
+      user = create_user(email: "unconfigured@example.com")
+      user.push_subscriptions.create!(
         endpoint: "https://push.example.com/device-2",
         p256dh_key: "p256-2",
         auth_key: "auth-2"

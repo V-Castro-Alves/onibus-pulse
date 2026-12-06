@@ -10,13 +10,15 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_195500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_212600) do
   create_table "assistant_messages", force: :cascade do |t|
     t.string "role", null: false
     t.text "content", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "user_id"
     t.index ["created_at"], name: "index_assistant_messages_on_created_at"
+    t.index ["user_id"], name: "index_assistant_messages_on_user_id"
   end
 
   create_table "commute_watches", force: :cascade do |t|
@@ -37,8 +39,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_195500) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "last_notified_delay_seconds"
+    t.integer "user_id"
     t.index ["active"], name: "index_commute_watches_on_active"
     t.index ["route_id", "shape_id", "stop_id"], name: "index_commute_watches_on_route_id_and_shape_id_and_stop_id"
+    t.index ["user_id"], name: "index_commute_watches_on_user_id"
   end
 
   create_table "push_subscriptions", force: :cascade do |t|
@@ -48,6 +52,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_195500) do
     t.string "user_agent"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "user_id"
     t.index ["endpoint"], name: "index_push_subscriptions_on_endpoint", unique: true
+    t.index ["user_id"], name: "index_push_subscriptions_on_user_id"
   end
+
+  create_table "sessions", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "ip_address"
+    t.string "user_agent"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
+  create_table "users", force: :cascade do |t|
+    t.string "email_address", null: false
+    t.string "name"
+    t.string "password_digest", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_address"], name: "index_users_on_email_address", unique: true
+  end
+
+  add_foreign_key "assistant_messages", "users"
+  add_foreign_key "commute_watches", "users"
+  add_foreign_key "push_subscriptions", "users"
+  add_foreign_key "sessions", "users"
 end

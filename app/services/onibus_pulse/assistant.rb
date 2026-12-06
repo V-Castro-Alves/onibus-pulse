@@ -12,11 +12,13 @@ module OnibusPulse
 
     def initialize(
       transit_service: OnibusPulse::TransitService.new,
+      user: nil,
       model: nil,
       env: ENV,
       chat_factory: nil
     )
       @transit_service = transit_service
+      @user = user
       @env = env
       @model = model || resolve_model
       @chat_factory = chat_factory || method(:build_ruby_llm_chat)
@@ -44,8 +46,8 @@ module OnibusPulse
         Tools::GetRouteDirectionsTool.new(transit_service: @transit_service),
         Tools::GetShapeStopsTool.new(transit_service: @transit_service),
         Tools::GetStopEtasTool.new(transit_service: @transit_service),
-        Tools::ListCommuteWatchesTool.new,
-        Tools::PinCommuteWatchTool.new
+        Tools::ListCommuteWatchesTool.new(user: @user),
+        Tools::PinCommuteWatchTool.new(user: @user)
       ]
     end
 

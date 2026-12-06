@@ -5,10 +5,11 @@ require "test_helper"
 class CommuteWatchTest < ActiveSupport::TestCase
   setup do
     @zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
+    @user = create_user
   end
 
   test "validates required fields and target_time format" do
-    watch = CommuteWatch.new(
+    watch = @user.commute_watches.new(
       label: "Going to College",
       route_id: "0041",
       shape_id: "0041-0",
