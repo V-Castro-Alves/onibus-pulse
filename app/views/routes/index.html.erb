@@ -1,6 +1,23 @@
 <% content_for :title, "Onibus Pulse — Bus Routes" %>
 
 <div class="home-screen">
+  <section class="push-banner" data-controller="push-notifications" aria-label="Push notifications">
+    <div class="push-banner-info">
+      <div class="push-banner-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+        </svg>
+        <span>Proactive Bus Alerts</span>
+      </div>
+      <p class="push-banner-status" data-push-notifications-target="status">Checking notification support...</p>
+    </div>
+    <div class="push-banner-actions">
+      <button type="button" class="push-btn primary" hidden data-push-notifications-target="enableButton" data-action="click->push-notifications#enable">Enable</button>
+      <button type="button" class="push-btn secondary" hidden data-push-notifications-target="testButton" data-action="click->push-notifications#sendTest">Test</button>
+      <button type="button" class="push-btn subtle" hidden data-push-notifications-target="disableButton" data-action="click->push-notifications#disable">Disable</button>
+    </div>
+  </section>
+
   <% if @commute_watches.present? %>
     <section class="pinned-section" aria-label="Pinned commutes">
       <div class="section-header">

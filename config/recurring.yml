@@ -1,0 +1,9 @@
+production:
+  check_commute_watches:
+    class: CheckCommuteWatchesJob
+    schedule: every minute
+
+development:
+  check_commute_watches:
+    class: CheckCommuteWatchesJob
+    schedule: every minute

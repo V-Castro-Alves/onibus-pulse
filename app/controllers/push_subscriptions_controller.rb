@@ -1,0 +1,45 @@
+# frozen_string_literal: true
+
+class PushSubscriptionsController < ApplicationController
+  def create
+    subscription = PushSubscription.find_or_initialize_by(endpoint: subscription_params[:endpoint])
+    subscription.assign_attributes(
+      p256dh_key: subscription_params[:p256dh_key],
+      auth_key: subscription_params[:auth_key],
+      user_agent: request.user_agent&.truncate(255)
+    )
+
+    if subscription.save
+      render json: { status: "subscribed", id: subscription.id }, status: :created
+    else
+      render json: { errors: subscription.errors.full_messages }, status: :unprocessable_entity
+    end
+  end
+
+  def destroy
+    subscription = PushSubscription.find_by(endpoint: params[:endpoint])
+    subscription&.destroy
+    head :no_content
+  end
+
+  def test_notification
+    notifier = OnibusPulse::WebPushNotifier.new
+    unless notifier.configured?
+      return render json: { error: "VAPID keys are not configured on the server." }, status: :service_unavailable
+    end
+
+    delivered = notifier.broadcast(
+      title: "Onibus Pulse",
+      body: "Web Push notifications are active! You'll be alerted when your pinned buses approach.",
+      path: root_path
+    )
+
+    render json: { delivered: delivered }, status: :ok
+  end
+
+  private
+
+  def subscription_params
+    params.require(:push_subscription).permit(:endpoint, :p256dh_key, :auth_key)
+  end
+end

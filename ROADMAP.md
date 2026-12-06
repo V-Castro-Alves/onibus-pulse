@@ -13,17 +13,18 @@
 
 ---
 
-### 🎯 Phase 2 — Proactive Web Push Notifications *(Up Next)*
+### ✅ Phase 2 — Proactive Web Push Notifications *(Implemented)*
 
-- [ ] **🔔 PWA Web Push Subscriptions**
-  - Enable the Rails 8 PWA manifest and service worker (`app/views/pwa/`) with VAPID Web Push subscriptions (`web-push` gem) so riders can receive native phone and desktop notifications without an app store install.
-- [ ] **⏱️ Solid Queue Commute Monitor Job**
-  - Recurring background job checking active `CommuteWatch` windows every minute via `OnibusPulse::TransitService#stop_etas`.
-  - Sends deduplicated notifications when the target bus enters the alert threshold (`notify_before_minutes`) or experiences a significant delay change.
+- [x] **🔔 PWA Web Push Subscriptions**
+  - Enabled the Rails 8 PWA manifest (`/manifest.json`) and service worker (`/service-worker`) with `web-push` VAPID support (`PushSubscription`, `PushSubscriptionsController`, `push_notifications_controller.js`, and `bin/rails web_push:generate_keys`).
+  - One-tap **Enable / Test / Disable** alerts banner on the home screen; tapping a notification opens directly to the bus stop's live ETA view.
+- [x] **⏱️ Solid Queue Commute Monitor Job**
+  - `CheckCommuteWatchesJob` scheduled every minute via `config/recurring.yml`.
+  - Evaluates active `CommuteWatch` windows via `OnibusPulse::TransitService#stop_etas`, sends deduplicated Web Push alerts when the matched bus enters `notify_before_minutes`, and re-alerts if the delay shifts by 3+ minutes.
 
 ---
 
-### 🚀 Phase 3 — Natural-Language AI Layer (RubyLLM) *(Planned)*
+### 🎯 Phase 3 — Natural-Language AI Layer (RubyLLM) *(Up Next)*
 
 - [ ] **💬 RubyLLM Transit Assistant**
   - Add `RubyLLM::Tool` classes backed by `OnibusPulse::TransitService` and `CommuteWatch` so riders can ask natural-language questions (*"Should I leave for college now?"*, *"Pin line 0041 at Rua Blumenau 675 on weekdays around 07:30"*).

@@ -13,8 +13,8 @@
 - **Direction & Stop Timeline:** Clean drill-down from route → direction → ordered stop timeline with bookmarkable, reloadable URLs.
 - **Live ETA Engine:** Timezone-aware arrival countdowns merging scheduled stop times (with per-trip fallback for in-progress buses) and live delays (`LIVE`, `READY`, `PREPREADY`), auto-refreshing every 30 seconds via Hotwire.
 - **JSON Endpoints:** Structured JSON on `/routes.json`, `/routes/list`, `/routes/:route_id.json`, `/stops/:shape_id`, `/eta/:route_id/:shape_id/:stop_id.json`, and `/commute_watches.json`.
-- **Proactive Web Push Alerts *(Phase 2 — up next)*:** Solid Queue background monitor + PWA Web Push notifications when your pinned bus is approaching or delayed.
-- **Natural-Language AI Assistant *(Phase 3 — planned)*:** [RubyLLM](https://rubyllm.com/) tool calling over `OnibusPulse::TransitService` and `CommuteWatch`.
+- **Proactive Web Push Alerts:** Installable PWA (`manifest.json` + `service-worker.js`) with VAPID Web Push subscriptions (`web-push`) and a Solid Queue recurring job (`CheckCommuteWatchesJob`) that alerts you when your pinned bus approaches or its delay shifts by 3+ minutes.
+- **Natural-Language AI Assistant *(Phase 3 — up next)*:** [RubyLLM](https://rubyllm.com/) tool calling over `OnibusPulse::TransitService` and `CommuteWatch`.
 
 ---
 
@@ -68,6 +68,16 @@ docker compose up --build
 ```
 
 - **App:** [http://localhost:3000](http://localhost:3000) (or `PORT=3001 docker compose up` if port 3000 is busy)
+
+### 🔔 Enabling Web Push Notifications
+
+Generate a VAPID keypair and export it in your environment (or `.env`):
+
+```bash
+docker compose run --rm web bin/rails web_push:generate_keys
+```
+
+Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`, restart `docker compose up`, then tap **Enable** in the Proactive Bus Alerts banner on the home screen.
 
 ### 🧪 Running Checks & Tests
 

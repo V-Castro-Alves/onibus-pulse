@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_173100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_194100) do
   create_table "commute_watches", force: :cascade do |t|
     t.string "label", null: false
     t.string "route_id", null: false
@@ -28,7 +28,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_173100) do
     t.datetime "last_notified_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "last_notified_delay_seconds"
     t.index ["active"], name: "index_commute_watches_on_active"
     t.index ["route_id", "shape_id", "stop_id"], name: "index_commute_watches_on_route_id_and_shape_id_and_stop_id"
+  end
+
+  create_table "push_subscriptions", force: :cascade do |t|
+    t.string "endpoint", null: false
+    t.string "p256dh_key", null: false
+    t.string "auth_key", null: false
+    t.string "user_agent"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["endpoint"], name: "index_push_subscriptions_on_endpoint", unique: true
   end
 end
