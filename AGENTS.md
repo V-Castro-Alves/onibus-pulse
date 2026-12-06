@@ -33,4 +33,7 @@ Follow Rails conventions and `rubocop-rails-omakase` (2-space indentation, `snak
 
 ## Commits and Pull Requests
 
-Prefer short, imperative commit subjects (for example, `feat: add PWA Web Push subscriptions`). Summarize changes, report checks run, and include screenshots for visible UI changes.
+- **Always use feature branches and Pull Requests** (`feat/...`, `fix/...`, `chore/...`, `docs/...`) branched from `main`; do not commit directly to `main` unless explicitly requested.
+- Prefer short, imperative commit subjects (for example, `feat: add PWA Web Push subscriptions`).
+- Run the Dockerized check suite (`bin/rubocop`, `bin/brakeman`, `bin/bundler-audit`, `bin/rails db:test:prepare test` with Bullet & SimpleCov `>= 90%` coverage) before opening or updating a PR.
+- Summarize changes, report checks run, and include screenshots for visible UI changes. Wait for GitHub Actions CI ([ci.yml](.github/workflows/ci.yml)) to pass before merging into `main`.
