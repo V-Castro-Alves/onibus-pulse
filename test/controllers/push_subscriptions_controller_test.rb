@@ -61,4 +61,22 @@ class PushSubscriptionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, 'addEventListener("push"'
   end
+
+  test "POST /push_subscriptions/test returns 503 when VAPID keys are missing and 200 when configured" do
+    original = { "VAPID_PUBLIC_KEY" => ENV["VAPID_PUBLIC_KEY"], "VAPID_PRIVATE_KEY" => ENV["VAPID_PRIVATE_KEY"] }
+    ENV.delete("VAPID_PUBLIC_KEY")
+    ENV.delete("VAPID_PRIVATE_KEY")
+
+    post test_push_subscription_path, as: :json
+    assert_response :service_unavailable
+
+    ENV["VAPID_PUBLIC_KEY"] = "test-pub"
+    ENV["VAPID_PRIVATE_KEY"] = "test-priv"
+
+    post test_push_subscription_path, as: :json
+    assert_response :ok
+    assert_equal 0, JSON.parse(response.body)["delivered"]
+  ensure
+    original.each { |k, v| v.nil? ? ENV.delete(k) : ENV[k] = v }
+  end
 end

@@ -1,6 +1,7 @@
 require "simplecov"
 SimpleCov.start "rails" do
   enable_coverage :branch
+  minimum_coverage line: 90
   skip "/test/"
   skip "/config/"
   skip "/db/"

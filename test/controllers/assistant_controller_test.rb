@@ -39,4 +39,46 @@ class AssistantControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to assistant_path
   end
+
+  test "POST /assistant persists user and assistant messages and returns Turbo Stream and JSON" do
+    fake_assistant = Object.new
+    fake_assistant.define_singleton_method(:configured?) { true }
+    fake_assistant.define_singleton_method(:active_model) { "gpt-4o-mini" }
+    fake_assistant.define_singleton_method(:ask) { |_prompt, history:| "Line 0041 arrives in 4 min." }
+
+    original_new = OnibusPulse::Assistant.method(:new)
+    OnibusPulse::Assistant.define_singleton_method(:new) { |**| fake_assistant }
+
+    begin
+      assert_difference("AssistantMessage.count", 2) do
+        post assistant_path, params: { prompt: "Next 0041?" }, as: :turbo_stream
+      end
+      assert_response :success
+      assert_includes response.body, "Line 0041 arrives in 4 min."
+
+      post assistant_path, params: { prompt: "And after that?" }, as: :json
+      assert_response :ok
+      body = JSON.parse(response.body)
+      assert_equal "Line 0041 arrives in 4 min.", body["reply"]
+      assert_equal "gpt-4o-mini", body["model"]
+    ensure
+      OnibusPulse::Assistant.define_singleton_method(:new, original_new)
+    end
+  end
+
+  test "POST /assistant returns 502 on unexpected LLM failure" do
+    broken_assistant = Object.new
+    broken_assistant.define_singleton_method(:ask) { |*| raise StandardError, "Provider timeout" }
+
+    original_new = OnibusPulse::Assistant.method(:new)
+    OnibusPulse::Assistant.define_singleton_method(:new) { |**| broken_assistant }
+
+    begin
+      post assistant_path, params: { prompt: "Next bus?" }, as: :json
+      assert_response :bad_gateway
+      assert_includes JSON.parse(response.body)["error"], "Provider timeout"
+    ensure
+      OnibusPulse::Assistant.define_singleton_method(:new, original_new)
+    end
+  end
 end

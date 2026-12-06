@@ -89,4 +89,28 @@ class CommuteWatchTest < ActiveSupport::TestCase
     far_only = [ etas.last ]
     assert_nil watch.matching_eta(far_only, now:)
   end
+
+  test "active_at? and matching_eta handle midnight-crossing night bus windows" do
+    watch = @user.commute_watches.new(
+      label: "Night Bus",
+      route_id: "0044",
+      shape_id: "0044-0",
+      stop_id: "2553",
+      target_time: "00:10",
+      days_of_week: "2", # Tuesday 00:10
+      window_minutes: 30,
+      active: true
+    )
+
+    # Monday 23:50 is 20 minutes before Tuesday 00:10 -> active!
+    monday_night = @zone.local(2026, 6, 15, 23, 50, 0)
+    assert watch.active_at?(monday_night)
+
+    # Sunday 23:50 is before Monday 00:10 (not Tuesday) -> inactive!
+    sunday_night = @zone.local(2026, 6, 14, 23, 50, 0)
+    assert_not watch.active_at?(sunday_night)
+
+    eta = OnibusPulse::EtaCalculator::Eta.new("NIGHT1", "00:10:00", 0, "00:10:00", 20, "20m")
+    assert_equal "NIGHT1", watch.matching_eta([ eta ], now: monday_night)&.vehicle_prefix
+  end
 end

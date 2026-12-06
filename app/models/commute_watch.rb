@@ -48,8 +48,7 @@ class CommuteWatch < ApplicationRecord
   def target_datetime_for(now, time_zone: Rails.configuration.x.transit_time_zone)
     zone = ActiveSupport::TimeZone[time_zone] || ActiveSupport::TimeZone["UTC"]
     local_now = now.in_time_zone(zone)
-    hour, minute = target_time.split(":").map(&:to_i)
-    zone.local(local_now.year, local_now.month, local_now.day, hour, minute, 0)
+    nearest_target_datetime(local_now, zone)
   end
 
   def active_at?(now = Time.current, time_zone: Rails.configuration.x.transit_time_zone)
@@ -57,10 +56,10 @@ class CommuteWatch < ApplicationRecord
 
     zone = ActiveSupport::TimeZone[time_zone] || ActiveSupport::TimeZone["UTC"]
     local_now = now.in_time_zone(zone)
-    return false unless day_numbers.include?(local_now.to_date.cwday)
 
-    target = target_datetime_for(local_now, time_zone:)
-    (local_now - target).abs <= window_minutes.minutes
+    candidate_target_datetimes(local_now, zone).any? do |target|
+      day_numbers.include?(target.to_date.cwday) && (local_now - target).abs <= window_minutes.minutes
+    end
   end
 
   # Selects the ETA pass whose arrival time is closest to target_time within the watch window.
@@ -69,7 +68,7 @@ class CommuteWatch < ApplicationRecord
 
     zone = ActiveSupport::TimeZone[time_zone] || ActiveSupport::TimeZone["UTC"]
     local_now = now.in_time_zone(zone)
-    target = target_datetime_for(local_now, time_zone:)
+    target = nearest_target_datetime(local_now, zone)
 
     candidates = etas.filter_map do |eta|
       eta_dt = parse_eta_time(eta.eta_time, local_now, zone)
@@ -85,6 +84,18 @@ class CommuteWatch < ApplicationRecord
   end
 
   private
+
+  def candidate_target_datetimes(local_now, zone)
+    hour, minute = target_time.split(":").map(&:to_i)
+    [ -1, 0, 1 ].map do |offset|
+      date = local_now.to_date + offset.days
+      zone.local(date.year, date.month, date.day, hour, minute, 0)
+    end
+  end
+
+  def nearest_target_datetime(local_now, zone)
+    candidate_target_datetimes(local_now, zone).min_by { |candidate| (local_now - candidate).abs }
+  end
 
   def validate_days_of_week
     days = day_numbers

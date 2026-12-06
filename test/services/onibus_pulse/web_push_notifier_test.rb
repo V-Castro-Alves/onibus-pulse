@@ -49,5 +49,40 @@ module OnibusPulse
       assert_equal 0, notifier.broadcast(title: "Test", body: "Body")
       assert_not called
     end
+
+    test "destroys expired push subscriptions and continues on unexpected errors" do
+      require "web_push"
+
+      user = create_user(email: "expired@example.com")
+      expired_sub = user.push_subscriptions.create!(
+        endpoint: "https://push.example.com/expired",
+        p256dh_key: "p256-exp",
+        auth_key: "auth-exp"
+      )
+      flaky_sub = user.push_subscriptions.create!(
+        endpoint: "https://push.example.com/flaky",
+        p256dh_key: "p256-flaky",
+        auth_key: "auth-flaky"
+      )
+
+      fake_response = Struct.new(:body).new("Gone")
+      notifier = WebPushNotifier.new(
+        public_key: "pub",
+        private_key: "priv",
+        sender: ->(endpoint:, **) {
+          if endpoint == expired_sub.endpoint
+            raise WebPush::ExpiredSubscription.new(fake_response, "push.example.com")
+          else
+            raise StandardError, "Temporary network blip"
+          end
+        }
+      )
+
+      delivered = notifier.broadcast(title: "Alert", body: "Bus arriving", subscriptions: user.push_subscriptions)
+
+      assert_equal 0, delivered
+      assert_not PushSubscription.exists?(expired_sub.id)
+      assert PushSubscription.exists?(flaky_sub.id)
+    end
   end
 end

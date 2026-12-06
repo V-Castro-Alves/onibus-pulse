@@ -105,5 +105,29 @@ module OnibusPulse
       assert_equal 1, listed[:count]
       assert_equal "Going to College", listed[:watches].first[:label]
     end
+
+    test "PinCommuteWatchTool returns errors when unauthenticated or invalid" do
+      guest_result = Tools::PinCommuteWatchTool.new(user: nil).execute(
+        label: "College", route_id: "0041", shape_id: "0041-0", stop_id: "2553", target_time: "07:30"
+      )
+      assert_equal "error", guest_result[:status]
+
+      user = create_user(email: "invalid_tool@example.com")
+      invalid_result = Tools::PinCommuteWatchTool.new(user: user).execute(
+        label: "", route_id: "0041", shape_id: "0041-0", stop_id: "2553", target_time: "bad"
+      )
+      assert_equal "error", invalid_result[:status]
+      assert_not_empty invalid_result[:errors]
+    end
+
+    test "lookup tools return structured error hashes on UpstreamError" do
+      stub_request(:get, "https://onibus.info/api/routes/group").to_return(status: 503)
+      stub_request(:get, "https://onibus.info/api/routetrips/0041").to_return(status: 503)
+      stub_request(:get, "https://onibus.info/api/shapestops/0041-0").to_return(status: 503)
+
+      assert_includes Tools::SearchRoutesTool.new(transit_service: @service).execute(query: "0041")[:error], "503"
+      assert_includes Tools::GetRouteDirectionsTool.new(transit_service: @service).execute(route_id: "0041")[:error], "503"
+      assert_includes Tools::GetShapeStopsTool.new(transit_service: @service).execute(shape_id: "0041-0")[:error], "503"
+    end
   end
 end
