@@ -10,7 +10,15 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_194100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_195500) do
+  create_table "assistant_messages", force: :cascade do |t|
+    t.string "role", null: false
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_assistant_messages_on_created_at"
+  end
+
   create_table "commute_watches", force: :cascade do |t|
     t.string "label", null: false
     t.string "route_id", null: false

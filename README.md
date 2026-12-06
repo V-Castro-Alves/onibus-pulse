@@ -14,7 +14,7 @@
 - **Live ETA Engine:** Timezone-aware arrival countdowns merging scheduled stop times (with per-trip fallback for in-progress buses) and live delays (`LIVE`, `READY`, `PREPREADY`), auto-refreshing every 30 seconds via Hotwire.
 - **JSON Endpoints:** Structured JSON on `/routes.json`, `/routes/list`, `/routes/:route_id.json`, `/stops/:shape_id`, `/eta/:route_id/:shape_id/:stop_id.json`, and `/commute_watches.json`.
 - **Proactive Web Push Alerts:** Installable PWA (`manifest.json` + `service-worker.js`) with VAPID Web Push subscriptions (`web-push`) and a Solid Queue recurring job (`CheckCommuteWatchesJob`) that alerts you when your pinned bus approaches or its delay shifts by 3+ minutes.
-- **Natural-Language AI Assistant *(Phase 3 — up next)*:** [RubyLLM](https://rubyllm.com/) tool calling over `OnibusPulse::TransitService` and `CommuteWatch`.
+- **Natural-Language AI Assistant (`/assistant`):** Powered by [RubyLLM](https://rubyllm.com/) with 6 transit tools (`SearchRoutesTool`, `GetRouteDirectionsTool`, `GetShapeStopsTool`, `GetStopEtasTool`, `ListCommuteWatchesTool`, `PinCommuteWatchTool`) so you can check live buses or pin commutes in natural language.
 
 ---
 
@@ -78,6 +78,16 @@ docker compose run --rm web bin/rails web_push:generate_keys
 ```
 
 Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`, restart `docker compose up`, then tap **Enable** in the Proactive Bus Alerts banner on the home screen.
+
+### 💬 Enabling the AI Transit Assistant
+
+Set any supported provider key in your environment (or `.env`) and optionally `LLM_MODEL`:
+
+```bash
+export GEMINI_API_KEY=your-key   # or OPENAI_API_KEY / ANTHROPIC_API_KEY
+```
+
+Restart `docker compose up` and click **Ask AI** in the header (or visit `/assistant`).
 
 ### 🧪 Running Checks & Tests
 

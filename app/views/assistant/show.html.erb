@@ -1,0 +1,42 @@
+<% content_for :title, "AI Transit Assistant | Onibus Pulse" %>
+<% content_for :back_path, root_path %>
+
+<div class="assistant-screen">
+  <div class="screen-header-with-action">
+    <div class="screen-header">
+      <h2 class="screen-title">Transit AI Assistant</h2>
+      <p class="screen-subtitle">
+        <% if @configured %>
+          Powered by RubyLLM &middot; <code><%= @active_model %></code>
+        <% else %>
+          Set <code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>, or <code>GEMINI_API_KEY</code> to enable.
+        <% end %>
+      </p>
+    </div>
+
+    <% if @messages.any? %>
+      <%= button_to "New chat", assistant_path, method: :delete, class: "push-btn subtle" %>
+    <% end %>
+  </div>
+
+  <div id="assistant_messages" class="chat-messages">
+    <% if @messages.empty? %>
+      <div id="assistant_empty_state" class="chat-empty-state">
+        <p class="chat-empty-title">Ask anything about your buses in natural language</p>
+        <div class="starter-prompts">
+          <% [
+            "What are my pinned commutes?",
+            "When is the next 0041 bus from Terminal Norte?",
+            "Pin line 0041 at Terminal Norte on weekdays at 07:30 for Going to College"
+          ].each do |sample| %>
+            <%= button_to sample, assistant_path(prompt: sample), method: :post, class: "starter-chip", disabled: !@configured %>
+          <% end %>
+        </div>
+      </div>
+    <% else %>
+      <%= render partial: "assistant/message", collection: @messages, as: :message %>
+    <% end %>
+  </div>
+
+  <%= render "assistant/form", configured: @configured %>
+</div>

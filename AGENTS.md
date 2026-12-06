@@ -2,10 +2,10 @@
 
 ## Project Structure
 
-- `app/services/onibus_pulse/` contains the domain services: `client.rb` (upstream HTTP + per-trip schedule fallback + Ferrum headless Chromium cookie refresh), `eta_calculator.rb` (clock-injectable, timezone-aware ETA engine supporting `LIVE`/`READY`/`PREPREADY`), `transit_service.rb` (cached domain facade shared by controllers, Solid Queue jobs, and future RubyLLM tools), and `web_push_notifier.rb` (VAPID Web Push delivery with expired-subscription cleanup).
-- `app/models/` contains `commute_watch.rb` (pinned commutes + time-window pass matching) and `push_subscription.rb` (PWA Web Push endpoints).
+- `app/services/onibus_pulse/` contains the domain services: `client.rb` (upstream HTTP + per-trip schedule fallback + Ferrum headless Chromium cookie refresh), `eta_calculator.rb` (clock-injectable, timezone-aware ETA engine supporting `LIVE`/`READY`/`PREPREADY`), `transit_service.rb` (cached domain facade shared by controllers, Solid Queue jobs, and RubyLLM tools), `web_push_notifier.rb` (VAPID Web Push delivery), `assistant.rb` (RubyLLM chat facade), and `tools/` (6 `RubyLLM::Tool` classes).
+- `app/models/` contains `commute_watch.rb` (pinned commutes + time-window pass matching), `push_subscription.rb` (PWA Web Push endpoints), and `assistant_message.rb` (AI chat history).
 - `app/jobs/check_commute_watches_job.rb` runs every minute via Solid Queue (`config/recurring.yml`) to send deduplicated proactive Web Push alerts for active watches.
-- `app/controllers/` defines the Rails controllers (`routes_controller.rb`, `shapes_controller.rb`, `etas_controller.rb`, `commute_watches_controller.rb`, `push_subscriptions_controller.rb`) serving Hotwire HTML views and JSON endpoints.
+- `app/controllers/` defines the Rails controllers (`routes_controller.rb`, `shapes_controller.rb`, `etas_controller.rb`, `commute_watches_controller.rb`, `push_subscriptions_controller.rb`, `assistant_controller.rb`) serving Hotwire HTML views and JSON endpoints.
 - `app/views/` holds ERB templates and Turbo Frames; `app/javascript/controllers/` holds Stimulus controllers; `app/assets/stylesheets/application.css` holds application styles.
 - `test/` contains Minitest unit and integration tests using WebMock to stub upstream HTTP calls.
 - See `README.md` for the project overview, `ROADMAP.md` for the phased roadmap (Phase 1: Pinned Commutes, Phase 2: PWA Web Push + Solid Queue, Phase 3: RubyLLM), and `design/` for PoC assumptions and architecture review notes.

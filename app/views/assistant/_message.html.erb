@@ -1,0 +1,4 @@
+<div class="chat-bubble <%= message.role %>">
+  <div class="chat-role"><%= message.role == "user" ? "You" : "Onibus Pulse AI" %></div>
+  <div class="chat-content"><%= simple_format(message.content) %></div>
+</div>

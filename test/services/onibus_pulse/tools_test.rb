@@ -1,0 +1,108 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+module OnibusPulse
+  class ToolsTest < ActiveSupport::TestCase
+    setup do
+      @client = Client.new(cookie_refresher: -> { nil })
+      @service = TransitService.new(client: @client)
+    end
+
+    test "SearchRoutesTool searches and caps routes" do
+      stub_request(:get, "https://onibus.info/api/routes/group")
+        .to_return(
+          status: 200,
+          body: [
+            {
+              station_name: "Terminal Norte",
+              routes: [
+                { route_id: "0041", route_long_name: "Norte / Centro", station_name: "Terminal Norte", service_id: [ "DU" ] },
+                { route_id: "0130", route_long_name: "Norte / Iririú", station_name: "Terminal Norte", service_id: [ "DU" ] }
+              ]
+            }
+          ].to_json
+        )
+
+      tool = Tools::SearchRoutesTool.new(transit_service: @service)
+      result = tool.execute(query: "centro")
+
+      assert_equal 1, result[:total_matches]
+      assert_equal "0041", result[:routes].first[:route_id]
+    end
+
+    test "GetRouteDirectionsTool returns route shapes" do
+      stub_request(:get, "https://onibus.info/api/routetrips/0041")
+        .to_return(
+          status: 200,
+          body: [ { trip_headsign: "Norte / Centro - Ida", shape_id: "0041-0", direction_id: 0 } ].to_json
+        )
+
+      tool = Tools::GetRouteDirectionsTool.new(transit_service: @service)
+      result = tool.execute(route_id: "0041")
+
+      assert_equal "0041", result[:route_id]
+      assert_equal "0041-0", result[:directions].first[:shape_id]
+    end
+
+    test "GetShapeStopsTool filters stops by query" do
+      stub_request(:get, "https://onibus.info/api/shapestops/0041-0")
+        .to_return(
+          status: 200,
+          body: [
+            { stop_id: "2553", stop_name: "Terminal Norte", stop_order: 1, stop_lat: -26.2, stop_lon: -48.8 },
+            { stop_id: "2259", stop_name: "Rua Blumenau, 2767", stop_order: 2, stop_lat: -26.2, stop_lon: -48.8 }
+          ].to_json
+        )
+
+      tool = Tools::GetShapeStopsTool.new(transit_service: @service)
+      result = tool.execute(shape_id: "0041-0", query: "blumenau")
+
+      assert_equal 1, result[:total_matches]
+      assert_equal "2259", result[:stops].first[:stop_id]
+    end
+
+    test "GetStopEtasTool returns structured live ETA result" do
+      travel_to ActiveSupport::TimeZone["America/Sao_Paulo"].local(2026, 6, 15, 13, 50, 0) do
+        stub_request(:get, "https://onibus.info/api/stoptimes/shape/0041-0")
+          .to_return(
+            status: 200,
+            body: [ { stop_id: "2553", times: [ { trip_id: "T1", arrival_time: "13:55:00" } ] } ].to_json
+          )
+        stub_request(:get, "https://onibus.info/api/stoptrips/-0041")
+          .to_return(
+            status: 200,
+            body: [ { shape_id: "0041-0", trip_status: "LIVE", trip_id: "T1", trip_delay: 60, vehicle_prefix: "2601" } ].to_json
+          )
+
+        tool = Tools::GetStopEtasTool.new(transit_service: @service)
+        result = tool.execute(route_id: "0041", shape_id: "0041-0", stop_id: "2553")
+
+        assert_equal "ok", result[:status]
+        assert_equal "2601", result[:etas].first[:vehicle_prefix]
+        assert_equal 6, result[:etas].first[:remaining_minutes]
+      end
+    end
+
+    test "PinCommuteWatchTool creates a watch and ListCommuteWatchesTool returns it" do
+      pin_tool = Tools::PinCommuteWatchTool.new
+      created = pin_tool.execute(
+        label: "Going to College",
+        route_id: "0041",
+        shape_id: "0041-0",
+        stop_id: "2553",
+        stop_name: "Terminal Norte",
+        target_time: "07:30",
+        days_of_week: "1,2,3,4,5"
+      )
+
+      assert_equal "created", created[:status]
+      assert_equal "Weekdays", created[:days]
+
+      list_tool = Tools::ListCommuteWatchesTool.new
+      listed = list_tool.execute
+      assert_equal 1, listed[:count]
+      assert_equal "Going to College", listed[:watches].first[:label]
+    end
+  end
+end

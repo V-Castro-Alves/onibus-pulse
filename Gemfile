@@ -24,6 +24,9 @@ gem "ferrum", "~> 0.17"
 # PWA Web Push notifications (VAPID)
 gem "web-push", "~> 3.0"
 
+# Natural-language AI transit assistant with tool calling
+gem "ruby_llm", "~> 1.3"
+
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"
 

@@ -1,0 +1,6 @@
+<%= turbo_stream.remove "assistant_empty_state" %>
+<%= turbo_stream.append "assistant_messages", partial: "assistant/message", locals: { message: @user_message } %>
+<%= turbo_stream.append "assistant_messages", partial: "assistant/message", locals: { message: @assistant_message } %>
+<%= turbo_stream.replace "assistant_form" do %>
+  <%= render "assistant/form", configured: true %>
+<% end %>

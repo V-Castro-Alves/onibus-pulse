@@ -7,11 +7,13 @@ This repository contains the **Onibus Pulse** proactive real-time bus tracking a
 - **`app/models/`**
   - `commute_watch.rb`: Pinned bus/stop/time-window watches with `active_at?` and `matching_eta` time-window logic.
   - `push_subscription.rb`: Stored PWA Web Push browser subscriptions (`endpoint`, `p256dh_key`, `auth_key`).
+  - `assistant_message.rb`: Persisted user/assistant chat messages for `/assistant`.
 - **`app/services/onibus_pulse/`**
   - `client.rb`: Faraday HTTP client for `onibus.info` (including per-trip `/api/stoptimes/{trip_id}` lookups) with explicit timeouts and Ferrum (headless Chromium) cookie refresh on 401/403.
   - `eta_calculator.rb`: Timezone-aware, clock-injectable ETA calculation supporting `LIVE`, `READY`, and `PREPREADY` vehicles as well as standard and GTFS 24+ hour schedules.
   - `transit_service.rb`: Cached domain facade returning normalized routes, directions, stops, and typed `EtaResult` outcomes (`:ok`, `:empty`, `:not_found`, `:unavailable`).
   - `web_push_notifier.rb`: Sends VAPID Web Push notifications via `web-push` and cleans up expired subscriptions.
+  - `assistant.rb` & `tools/`: RubyLLM natural-language assistant and 6 `RubyLLM::Tool` classes (`SearchRoutesTool`, `GetRouteDirectionsTool`, `GetShapeStopsTool`, `GetStopEtasTool`, `ListCommuteWatchesTool`, `PinCommuteWatchTool`).
 - **`app/jobs/`**
   - `check_commute_watches_job.rb`: Solid Queue recurring job (`config/recurring.yml`) checking active watches every minute and broadcasting deduplicated Web Push alerts.
 - **`app/controllers/` & `app/views/`**

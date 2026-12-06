@@ -24,7 +24,9 @@
 
 ---
 
-### 🎯 Phase 3 — Natural-Language AI Layer (RubyLLM) *(Up Next)*
+### ✅ Phase 3 — Natural-Language AI Layer (RubyLLM) *(Implemented)*
 
-- [ ] **💬 RubyLLM Transit Assistant**
-  - Add `RubyLLM::Tool` classes backed by `OnibusPulse::TransitService` and `CommuteWatch` so riders can ask natural-language questions (*"Should I leave for college now?"*, *"Pin line 0041 at Rua Blumenau 675 on weekdays around 07:30"*).
+- [x] **💬 RubyLLM Transit Assistant (`/assistant`)**
+  - Built 6 `RubyLLM::Tool` classes (`SearchRoutesTool`, `GetRouteDirectionsTool`, `GetShapeStopsTool`, `GetStopEtasTool`, `ListCommuteWatchesTool`, `PinCommuteWatchTool`) backed by `OnibusPulse::TransitService` and `CommuteWatch`.
+  - Supports OpenAI (`OPENAI_API_KEY`), Anthropic (`ANTHROPIC_API_KEY`), and Google Gemini (`GEMINI_API_KEY`) with optional `LLM_MODEL` override.
+  - Hotwire Turbo Stream chat UI at `/assistant` with persistent conversation history (`AssistantMessage`) and starter prompts.

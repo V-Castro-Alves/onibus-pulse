@@ -21,4 +21,6 @@ Rails.application.routes.draw do
   post "push_subscriptions", to: "push_subscriptions#create"
   delete "push_subscriptions", to: "push_subscriptions#destroy"
   post "push_subscriptions/test", to: "push_subscriptions#test_notification", as: :test_push_subscription
+
+  resource :assistant, only: %i[show create destroy], controller: "assistant"
 end
