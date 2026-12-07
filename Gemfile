@@ -19,7 +19,7 @@ gem "jbuilder"
 
 # Upstream HTTP client and headless Chromium session refresh for onibus.info
 gem "faraday", "~> 2.12"
-gem "ferrum", "~> 0.17"
+gem "ferrum", "~> 1.0"
 
 # PWA Web Push notifications (VAPID)
 gem "web-push", "~> 3.0"
