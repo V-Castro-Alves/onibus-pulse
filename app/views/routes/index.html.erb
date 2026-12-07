@@ -1,153 +1,209 @@
-<% content_for :title, "Onibus Pulse — Live Transit" %>
+<% content_for :title, "Onibus Pulse — Transporte em Tempo Real" %>
+<% content_for :container_class, "app-container--dashboard" %>
+<% content_for :header_class, "header-content--wide" %>
+<% content_for :main_class, "app-main--dashboard" %>
 
-<div class="home-screen">
-  <% if @hero_watch.present? %>
-    <section aria-label="Next commute live status">
-      <%= turbo_frame_tag "hero_watch", src: live_card_commute_watch_path(@hero_watch), loading: :eager do %>
-        <div class="hero-commute-card is-loading">
-          <div class="hero-top">
-            <div class="hero-eyebrow">
-              <span class="live-dot is-idle"></span>
-              <span>Checking live bus…</span>
+<div class="home-dashboard">
+  <section class="dashboard-pane dashboard-pane--commutes" aria-label="Meus trajetos">
+    <div class="pane-header">
+      <div class="pane-title-group">
+        <h2 class="pane-title">Meus Trajetos</h2>
+        <% if @commute_watches.present? %>
+          <span class="pane-count tabular"><%= @commute_watches.size %></span>
+        <% end %>
+      </div>
+      <% if authenticated? %>
+        <span class="pane-hint">Atualiza a cada 30s</span>
+      <% end %>
+    </div>
+
+    <%= turbo_frame_tag "commutes_panel", class: "commutes-body" do %>
+      <% if authenticated? %>
+        <% if @hero_watch.present? %>
+          <div
+            class="pinned-card hero-spotlight"
+            data-controller="eta-poll"
+            data-eta-poll-interval-value="30000"
+            data-eta-poll-url-value="<%= live_card_commute_watch_path(@hero_watch) %>"
+          >
+            <%= turbo_frame_tag "hero_watch", src: live_card_commute_watch_path(@hero_watch), loading: :eager, data: { eta_poll_target: "frame" } do %>
+              <div class="hero-commute-card is-loading">
+                <div class="hero-top">
+                  <div class="hero-eyebrow">
+                    <span class="live-dot is-idle"></span>
+                    <span>Buscando ônibus ao vivo…</span>
+                  </div>
+                  <span class="line-badge line-badge--hero">Linha <%= @hero_watch.route_id %></span>
+                </div>
+                <div class="hero-body">
+                  <div class="hero-info">
+                    <h3 class="hero-label pinned-label"><%= @hero_watch.label %></h3>
+                    <p class="hero-stop"><%= @hero_watch.stop_name.presence || "Ponto #{@hero_watch.stop_id}" %></p>
+                  </div>
+                  <div class="hero-countdown">
+                    <span class="hero-number muted pinned-time"><%= @hero_watch.target_time %></span>
+                  </div>
+                </div>
+                <div class="hero-footer">
+                  <span class="hero-meta">Horário <%= @hero_watch.target_time %> &middot; <%= @hero_watch.days_summary %> &middot; Alerta <%= @hero_watch.notify_before_minutes %> min antes</span>
+                  <span class="status-pill hero-pill-muted">Carregando</span>
+                </div>
+              </div>
+            <% end %>
+
+            <div class="hero-spotlight-actions">
+              <div class="spotlight-actions-left">
+                <%= link_to "Ver horários", eta_path(@hero_watch.route_id, @hero_watch.shape_id, @hero_watch.stop_id, stop_name: @hero_watch.stop_name, direction_headsign: @hero_watch.direction_headsign), class: "spotlight-action spotlight-action--primary", data: { turbo_frame: "_top" } %>
+                <button
+                  type="button"
+                  class="spotlight-refresh-btn"
+                  data-action="click->eta-poll#refresh"
+                  data-eta-poll-target="button"
+                  title="Atualizar previsão ao vivo"
+                  aria-label="Atualizar previsão ao vivo"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="spotlight-actions-right">
+                <%= button_to(@hero_watch.active? ? "Pausar" : "Retomar", toggle_commute_watch_path(@hero_watch), method: :patch, class: "spotlight-action", form: { data: { turbo_frame: "_top" } }) %>
+                <%= link_to "Editar", edit_commute_watch_path(@hero_watch), class: "spotlight-action", data: { turbo_frame: "_top" } %>
+                <%= button_to "Remover", commute_watch_path(@hero_watch), method: :delete, class: "spotlight-action spotlight-action--danger", form: { data: { turbo_frame: "_top" } }, data: { turbo_confirm: "Remover \"#{@hero_watch.label}\"?" } %>
+              </div>
             </div>
-            <span class="line-badge">Line <%= @hero_watch.route_id %></span>
           </div>
-          <div class="hero-body">
-            <div class="hero-info">
-              <h2 class="hero-label"><%= @hero_watch.label %></h2>
-              <p class="hero-stop"><%= @hero_watch.stop_name.presence || "Stop #{@hero_watch.stop_id}" %></p>
+        <% end %>
+
+        <% if @other_watches.present? %>
+          <div class="sub-section-header">
+            <h3 class="section-title"><%= @hero_watch.present? ? "Outros Fixados" : "Trajetos Pausados" %></h3>
+            <span class="section-count tabular"><%= @other_watches.size %></span>
+            <span class="sub-section-hint">Clique em um trajeto para destacar</span>
+          </div>
+
+          <div class="pinned-list commutes-scroll">
+            <% @other_watches.each do |watch| %>
+              <div class="pinned-card <%= watch.active? ? 'is-active' : 'is-paused' %>">
+                <%= link_to root_path(watch_id: watch.id), class: "pinned-card-main", data: { turbo_frame: "commutes_panel" } do %>
+                  <div class="pinned-top-row">
+                    <span class="route-pill">Linha <%= watch.route_id %></span>
+                    <span class="pinned-time"><%= watch.target_time %></span>
+                    <span class="pinned-state <%= watch.active? ? 'active' : 'paused' %>">
+                      <%= watch.active? ? "Monitorando" : "Pausado" %>
+                    </span>
+                  </div>
+                  <strong class="pinned-label"><%= watch.label %></strong>
+                  <span class="pinned-meta">
+                    <%= watch.stop_name.presence || "Ponto #{watch.stop_id}" %>
+                    &middot; <%= watch.days_summary %>
+                    &middot; Alerta <%= watch.notify_before_minutes %> min antes
+                  </span>
+                <% end %>
+
+                <div class="pinned-card-actions">
+                  <%= link_to "Ver horários", eta_path(watch.route_id, watch.shape_id, watch.stop_id, stop_name: watch.stop_name, direction_headsign: watch.direction_headsign), class: "action-link", data: { turbo_frame: "_top" } %>
+                  <%= button_to(watch.active? ? "Pausar" : "Retomar", toggle_commute_watch_path(watch), method: :patch, class: "action-link", form: { data: { turbo_frame: "_top" } }) %>
+                  <%= link_to "Editar", edit_commute_watch_path(watch), class: "action-link", data: { turbo_frame: "_top" } %>
+                  <%= button_to "Remover", commute_watch_path(watch), method: :delete, class: "action-link danger", form: { data: { turbo_frame: "_top" } }, data: { turbo_confirm: "Remover \"#{watch.label}\"?" } %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% elsif @hero_watch.nil? %>
+          <div class="empty-commutes-card">
+            <div class="empty-commutes-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
+              </svg>
             </div>
-            <div class="hero-countdown">
-              <span class="hero-number muted"><%= @hero_watch.target_time %></span>
+            <h3>Fixe seus ônibus do dia a dia</h3>
+            <p>Selecione uma linha à direita, escolha seu ponto e fixe aqui para acompanhar a contagem regressiva ao vivo e receber alertas.</p>
+            <div class="empty-commutes-actions">
+              <%= link_to "Pedir à IA para fixar um trajeto", assistant_path, class: "push-btn secondary", data: { turbo_frame: "_top" } %>
             </div>
           </div>
-          <div class="hero-footer">
-            <span class="hero-meta">Target <%= @hero_watch.target_time %> &middot; <%= @hero_watch.days_summary %></span>
-            <span class="status-pill muted">Loading</span>
+        <% end %>
+      <% else %>
+        <div class="empty-commutes-card welcome-card">
+          <div class="empty-commutes-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
+            </svg>
+          </div>
+          <h3>Saiba a hora certa de sair de casa</h3>
+          <p>Entre para fixar seus pontos diários, ver a próxima previsão ao vivo aqui e receber alertas push antes do ônibus chegar.</p>
+          <div class="empty-commutes-actions">
+            <%= link_to "Entrar", new_session_path, class: "push-btn primary", data: { turbo_frame: "_top" } %>
+            <%= link_to "Criar conta", new_registration_path, class: "push-btn secondary", data: { turbo_frame: "_top" } %>
           </div>
         </div>
       <% end %>
-    </section>
-  <% end %>
-
-  <% if authenticated? %>
-    <section class="push-banner" data-controller="push-notifications" aria-label="Push notifications">
-      <div class="push-banner-info">
-        <div class="push-banner-title">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
-          </svg>
-          <span>Proactive Bus Alerts</span>
-        </div>
-        <p class="push-banner-status" data-push-notifications-target="status">Checking notification support…</p>
-      </div>
-      <div class="push-banner-actions">
-        <button type="button" class="push-btn primary" hidden data-push-notifications-target="enableButton" data-action="click->push-notifications#enable">Enable</button>
-        <button type="button" class="push-btn secondary" hidden data-push-notifications-target="testButton" data-action="click->push-notifications#sendTest">Test</button>
-        <button type="button" class="push-btn subtle" hidden data-push-notifications-target="disableButton" data-action="click->push-notifications#disable">Disable</button>
-      </div>
-    </section>
-  <% else %>
-    <section class="push-banner" aria-label="Sync commutes across devices">
-      <div class="push-banner-info">
-        <div class="push-banner-title">
-          <span>Sync Pinned Commutes &amp; Alerts</span>
-        </div>
-        <p class="push-banner-status">Sign in once to track your regular buses on laptop and phone.</p>
-      </div>
-      <div class="push-banner-actions">
-        <%= link_to "Sign in", new_session_path, class: "push-btn primary" %>
-        <%= link_to "Sign up", new_registration_path, class: "push-btn secondary" %>
-      </div>
-    </section>
-  <% end %>
-
-  <% if @commute_watches.present? %>
-    <section class="pinned-section" aria-label="Pinned commutes">
-      <div class="section-header">
-        <h2 class="section-title">Pinned Commutes</h2>
-        <span class="section-count"><%= @commute_watches.size %></span>
-      </div>
-
-      <div class="pinned-list">
-        <% @commute_watches.each do |watch| %>
-          <div class="pinned-card <%= watch.active? ? 'is-active' : 'is-paused' %>">
-            <%= link_to eta_path(watch.route_id, watch.shape_id, watch.stop_id, stop_name: watch.stop_name, direction_headsign: watch.direction_headsign), class: "pinned-card-main" do %>
-              <div class="pinned-top-row">
-                <span class="route-pill">Line <%= watch.route_id %></span>
-                <span class="pinned-time"><%= watch.target_time %></span>
-                <span class="pinned-state <%= watch.active? ? 'active' : 'paused' %>">
-                  <%= watch.active? ? "Watching" : "Paused" %>
-                </span>
-              </div>
-              <strong class="pinned-label"><%= watch.label %></strong>
-              <span class="pinned-meta">
-                <%= watch.stop_name.presence || "Stop #{watch.stop_id}" %>
-                &middot; <%= watch.days_summary %>
-                &middot; Alert <%= watch.notify_before_minutes %>m before
-              </span>
-            <% end %>
-
-            <div class="pinned-card-actions">
-              <%= button_to(watch.active? ? "Pause" : "Resume", toggle_commute_watch_path(watch), method: :patch, class: "action-link") %>
-              <%= link_to "Edit", edit_commute_watch_path(watch), class: "action-link" %>
-              <%= button_to "Remove", commute_watch_path(watch), method: :delete, class: "action-link danger", data: { turbo_confirm: "Remove \"#{watch.label}\"?" } %>
-            </div>
-          </div>
-        <% end %>
-      </div>
-    </section>
-  <% end %>
-
-  <section class="explore-section" aria-label="Explore bus lines">
-    <div class="section-header">
-      <h2 class="section-title">All Bus Lines</h2>
-    </div>
-
-    <%= form_with url: root_path, method: :get, class: "search-container", data: { turbo_frame: "routes_list", controller: "search" } do |f| %>
-      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-      </svg>
-      <%= f.search_field :q,
-        value: @query,
-        placeholder: "Search line number or destination…",
-        class: "search-input",
-        autocomplete: "off",
-        data: { action: "input->search#submit" } %>
     <% end %>
+  </section>
 
-    <%= turbo_frame_tag "routes_list" do %>
-      <div class="routes-list">
-        <% if @error.present? %>
-          <div class="state-message error">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+  <section class="dashboard-pane dashboard-pane--explore" aria-label="Explorar linhas de ônibus">
+    <div class="explore-panel">
+      <%= turbo_frame_tag "explore_pane", class: "explore-pane-frame" do %>
+        <div class="explore-panel-header">
+          <div class="pane-title-group">
+            <h2 class="pane-title">Linhas de Ônibus</h2>
+            <span class="pane-count tabular"><%= @routes.size %></span>
+          </div>
+          <span class="pane-hint">Selecione uma linha para ver pontos e horários</span>
+        </div>
+
+        <div class="explore-search-bar">
+          <%= form_with url: root_path, method: :get, class: "search-container", data: { turbo_frame: "routes_list", controller: "search" } do |f| %>
+            <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
             </svg>
-            <p><%= @error %></p>
-            <%= link_to "Retry", root_path(q: @query.presence), class: "retry-button", data: { turbo_frame: "_top" } %>
-          </div>
-        <% elsif @routes.empty? %>
-          <div class="state-message">
-            <% if @query.present? %>
-              <p>No lines matching "<%= @query %>"</p>
-            <% else %>
-              <p>No lines available right now.</p>
-            <% end %>
-          </div>
-        <% else %>
-          <div class="grouped-list">
-            <% @routes.each do |route| %>
-              <%= link_to route_path(route[:route_id]), class: "route-card", data: { turbo_frame: "_top" } do %>
-                <span class="route-id"><%= route[:route_id] %></span>
-                <span class="route-name"><%= route[:route_long_name] %></span>
-                <svg class="route-action" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m9 18 6-6-6-6"/>
-                </svg>
+            <%= f.search_field :q,
+              value: @query,
+              placeholder: "Buscar número da linha ou destino…",
+              class: "search-input",
+              autocomplete: "off",
+              data: { action: "input->search#submit" } %>
+          <% end %>
+        </div>
+
+        <div class="routes-scroll-area">
+          <%= turbo_frame_tag "routes_list" do %>
+            <div class="routes-list">
+              <% if @error.present? %>
+                <div class="state-message error">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+                  </svg>
+                  <p><%= @error %></p>
+                  <%= link_to "Tentar novamente", root_path(q: @query.presence), class: "retry-button", data: { turbo_frame: "explore_pane" } %>
+                </div>
+              <% elsif @routes.empty? %>
+                <div class="state-message">
+                  <% if @query.present? %>
+                    <p>Nenhuma linha encontrada para "<%= @query %>"</p>
+                  <% else %>
+                    <p>Nenhuma linha disponível no momento.</p>
+                  <% end %>
+                </div>
+              <% else %>
+                <div class="grouped-list grouped-list--flat">
+                  <% @routes.each do |route| %>
+                    <%= link_to route_path(route[:route_id]), class: "route-card", data: { turbo_frame: "explore_pane" } do %>
+                      <span class="route-id"><%= route[:route_id] %></span>
+                      <span class="route-name"><%= route[:route_long_name] %></span>
+                      <svg class="route-action" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m9 18 6-6-6-6"/>
+                      </svg>
+                    <% end %>
+                  <% end %>
+                </div>
               <% end %>
-            <% end %>
-          </div>
-        <% end %>
-      </div>
-    <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
   </section>
 </div>

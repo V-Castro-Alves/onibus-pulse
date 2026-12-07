@@ -24,10 +24,10 @@ module Authentication
     respond_to do |format|
       format.html do
         session[:return_to_after_authenticating] = request.fullpath if request.get? || request.head?
-        redirect_to new_session_path, alert: "Please sign in to continue."
+        redirect_to new_session_path, alert: "Entre na sua conta para continuar."
       end
       format.turbo_stream do
-        redirect_to new_session_path, alert: "Please sign in to continue."
+        redirect_to new_session_path, alert: "Entre na sua conta para continuar."
       end
       format.json do
         render json: { error: "Authentication required" }, status: :unauthorized

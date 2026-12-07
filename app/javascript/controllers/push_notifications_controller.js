@@ -1,18 +1,18 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["status", "enableButton", "disableButton", "testButton"]
+  static targets = ["status", "statusBadge", "enableButton", "disableButton", "testButton"]
 
   async connect() {
     this.vapidPublicKey = document.querySelector("meta[name='vapid-public-key']")?.content
 
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-      this.setStatus("Web Push is not supported in this browser.")
+      this.setStatus("Notificações push não são suportadas neste navegador.")
       return
     }
 
     if (!this.vapidPublicKey) {
-      this.setStatus("Push keys not configured yet (run bin/rails web_push:generate_keys).")
+      this.setStatus("Chaves de notificação ainda não configuradas (execute bin/rails web_push:generate_keys).")
       return
     }
 
@@ -21,7 +21,7 @@ export default class extends Controller {
       const existing = await this.registration.pushManager.getSubscription()
       this.updateButtons(Boolean(existing))
     } catch (error) {
-      this.setStatus(`Could not initialize push notifications: ${error.message}`)
+      this.setStatus(`Não foi possível inicializar as notificações push: ${error.message}`)
     }
   }
 
@@ -31,7 +31,7 @@ export default class extends Controller {
     try {
       const permission = await Notification.requestPermission()
       if (permission !== "granted") {
-        this.setStatus("Notification permission was not granted.")
+        this.setStatus("A permissão para notificações não foi concedida.")
         return
       }
 
@@ -53,11 +53,11 @@ export default class extends Controller {
         })
       })
 
-      if (!response.ok) throw new Error("Failed to save push subscription")
+      if (!response.ok) throw new Error("Falha ao salvar a inscrição de notificações")
       this.updateButtons(true)
-      this.setStatus("Web Push alerts enabled on this device.")
+      this.setStatus("Alertas push ativados neste dispositivo.")
     } catch (error) {
-      this.setStatus(`Could not enable alerts: ${error.message}`)
+      this.setStatus(`Não foi possível ativar os alertas: ${error.message}`)
     }
   }
 
@@ -75,9 +75,9 @@ export default class extends Controller {
       }
 
       this.updateButtons(false)
-      this.setStatus("Web Push alerts disabled on this device.")
+      this.setStatus("Alertas push desativados neste dispositivo.")
     } catch (error) {
-      this.setStatus(`Could not disable alerts: ${error.message}`)
+      this.setStatus(`Não foi possível desativar os alertas: ${error.message}`)
     }
   }
 
@@ -88,10 +88,10 @@ export default class extends Controller {
         headers: this.requestHeaders()
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || "Test failed")
-      this.setStatus(`Sent test alert to ${data.delivered} device(s).`)
+      if (!response.ok) throw new Error(data.error || "Falha no teste")
+      this.setStatus(`Alerta de teste enviado para ${data.delivered} dispositivo(s).`)
     } catch (error) {
-      this.setStatus(`Test failed: ${error.message}`)
+      this.setStatus(`Falha no teste: ${error.message}`)
     }
   }
 
@@ -99,10 +99,15 @@ export default class extends Controller {
     if (this.hasEnableButtonTarget) this.enableButtonTarget.hidden = subscribed
     if (this.hasDisableButtonTarget) this.disableButtonTarget.hidden = !subscribed
     if (this.hasTestButtonTarget) this.testButtonTarget.hidden = !subscribed
+    if (this.hasStatusBadgeTarget) {
+      this.statusBadgeTarget.textContent = subscribed ? "Ativo" : "Desativado"
+      this.statusBadgeTarget.classList.toggle("is-active", subscribed)
+      this.statusBadgeTarget.classList.toggle("is-off", !subscribed)
+    }
     this.setStatus(
       subscribed
-        ? "Web Push alerts are active on this device."
-        : "Enable Web Push to get notified when your pinned bus approaches."
+        ? "Alertas push estão ativos neste dispositivo."
+        : "Ative as notificações push para ser avisado quando seu ônibus estiver chegando."
     )
   }
 

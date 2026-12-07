@@ -1,7 +1,7 @@
 <%= form_with model: commute_watch, class: "watch-form" do |f| %>
   <% if commute_watch.errors.any? %>
     <div class="form-errors" role="alert">
-      <p><strong>Please fix the following:</strong></p>
+      <p><strong>Corrija os seguintes erros:</strong></p>
       <ul>
         <% commute_watch.errors.full_messages.each do |message| %>
           <li><%= message %></li>
@@ -18,9 +18,9 @@
   <%= f.hidden_field :stop_name %>
 
   <div class="watch-summary-card">
-    <span class="route-pill">Line <%= commute_watch.route_id %></span>
+    <span class="route-pill">Linha <%= commute_watch.route_id %></span>
     <div class="watch-summary-text">
-      <strong><%= commute_watch.stop_name.presence || "Stop #{commute_watch.stop_id}" %></strong>
+      <strong><%= commute_watch.stop_name.presence || "Ponto #{commute_watch.stop_id}" %></strong>
       <% if commute_watch.direction_headsign.present? %>
         <span><%= commute_watch.direction_headsign %></span>
       <% end %>
@@ -28,26 +28,26 @@
   </div>
 
   <div class="form-field">
-    <%= f.label :label, "Commute name" %>
-    <%= f.text_field :label, placeholder: "e.g. Going to College", required: true, maxlength: 80, class: "text-input" %>
+    <%= f.label :label, "Nome do trajeto" %>
+    <%= f.text_field :label, placeholder: "ex.: Indo para a Faculdade", required: true, maxlength: 80, class: "text-input" %>
   </div>
 
   <div class="form-row">
     <div class="form-field">
-      <%= f.label :target_time, "Target bus time" %>
+      <%= f.label :target_time, "Horário desejado" %>
       <%= f.time_field :target_time, required: true, class: "text-input" %>
-      <span class="field-hint">We match the pass closest to this time.</span>
+      <span class="field-hint">Monitoramos o ônibus mais próximo deste horário.</span>
     </div>
 
     <div class="form-field">
-      <%= f.label :notify_before_minutes, "Alert before (min)" %>
+      <%= f.label :notify_before_minutes, "Alertar antes (min)" %>
       <%= f.number_field :notify_before_minutes, min: 1, max: 60, required: true, class: "text-input" %>
-      <span class="field-hint">Notify when bus is this close.</span>
+      <span class="field-hint">Notificar quando o ônibus estiver a esta distância.</span>
     </div>
   </div>
 
   <div class="form-field">
-    <span class="field-label">Days of week</span>
+    <span class="field-label">Dias da semana</span>
     <div class="day-picker">
       <% CommuteWatch::DAY_NAMES.each do |day_num, day_label| %>
         <label class="day-chip">
@@ -59,18 +59,18 @@
   </div>
 
   <div class="form-field">
-    <%= f.label :window_minutes, "Watch window (± minutes around target time)" %>
+    <%= f.label :window_minutes, "Janela de monitoramento (± minutos do horário)" %>
     <%= f.number_field :window_minutes, min: 5, max: 120, required: true, class: "text-input" %>
-    <span class="field-hint">Only monitor passes within this window around your target time.</span>
+    <span class="field-hint">Monitora apenas passagens dentro desta janela em torno do horário escolhido.</span>
   </div>
 
   <label class="checkbox-row">
     <%= f.check_box :active %>
-    <span>Watch active (ready for Web Push notifications)</span>
+    <span>Monitoramento ativo (pronto para notificações push)</span>
   </label>
 
   <div class="form-actions">
-    <%= f.submit commute_watch.persisted? ? "Save changes" : "Pin commute", class: "primary-button" %>
-    <%= link_to "Cancel", root_path, class: "secondary-button" %>
+    <%= f.submit commute_watch.persisted? ? "Salvar alterações" : "Fixar trajeto", class: "primary-button" %>
+    <%= link_to "Cancelar", root_path, class: "secondary-button" %>
   </div>
 <% end %>

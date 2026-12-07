@@ -27,14 +27,64 @@ class RoutesControllerTest < ActionDispatch::IntegrationTest
 
     get root_path
     assert_response :success
-    assert_select ".route-card", 2
+    assert_select ".home-dashboard"
+    assert_select ".routes-scroll-area .route-card", 2
     assert_select ".route-id", "0100"
     assert_select ".route-id", "0800"
+    assert_select "button[data-action='click->theme#toggle']"
+    assert_select ".account-popover .theme-segmented .theme-seg-btn", 3
 
     get root_path(q: "airport")
     assert_response :success
     assert_select ".route-card", 1
     assert_select ".route-id", "0100"
+  end
+
+  test "GET / unifies hero commute without duplication and keeps push alerts in account menu" do
+    user = create_user
+    sign_in_as(user)
+    user.commute_watches.create!(
+      label: "Morning College",
+      route_id: "0100",
+      shape_id: "0100-0",
+      stop_id: "1001",
+      target_time: "07:30",
+      days_of_week: "1,2,3,4,5",
+      active: true
+    )
+    user.commute_watches.create!(
+      label: "Evening Return",
+      route_id: "0800",
+      shape_id: "0800-0",
+      stop_id: "2002",
+      target_time: "18:15",
+      days_of_week: "1,2,3,4,5",
+      active: true
+    )
+
+    stub_request(:get, "https://onibus.info/api/routes/group")
+      .to_return(status: 200, body: @grouped_payload.to_json)
+
+    get root_path
+    assert_response :success
+    # Hero watch appears once in spotlight, second watch appears once in secondary list
+    assert_select ".hero-spotlight .hero-label", "Morning College"
+    assert_select ".commutes-scroll .pinned-card", 1
+    assert_select ".commutes-scroll .pinned-label", "Evening Return"
+    # Push alerts live in account settings popover, not in main home content
+    assert_select ".push-banner", 0
+    assert_select ".account-popover [data-controller='push-notifications']", 1
+    # Auto-refresh polling wired to hero spotlight
+    assert_select ".hero-spotlight[data-controller='eta-poll']"
+    # Right pane supports inline Turbo Frame drill-down
+    assert_select "turbo-frame#explore_pane"
+
+    # Switching spotlight via watch_id swaps the featured commute in commutes_panel
+    evening = user.commute_watches.find_by!(label: "Evening Return")
+    get root_path(watch_id: evening.id)
+    assert_response :success
+    assert_select ".hero-spotlight .hero-label", "Evening Return"
+    assert_select ".commutes-scroll .pinned-label", "Morning College"
   end
 
   test "GET / renders graceful error when upstream is unavailable" do

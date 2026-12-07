@@ -3,15 +3,30 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["frame", "button"]
   static values = {
-    interval: { type: Number, default: 30000 }
+    interval: { type: Number, default: 30000 },
+    url: { type: String, default: "" }
   }
 
   connect() {
+    this.handleFrameLoad = () => {
+      if (this.hasButtonTarget) {
+        this.buttonTarget.classList.remove("spinning")
+        this.buttonTarget.disabled = false
+      }
+    }
+
+    if (this.hasFrameTarget) {
+      this.frameTarget.addEventListener("turbo:frame-load", this.handleFrameLoad)
+    }
+
     this.startPolling()
   }
 
   disconnect() {
     this.stopPolling()
+    if (this.hasFrameTarget && this.handleFrameLoad) {
+      this.frameTarget.removeEventListener("turbo:frame-load", this.handleFrameLoad)
+    }
   }
 
   refresh() {
@@ -22,7 +37,8 @@ export default class extends Controller {
       this.buttonTarget.disabled = true
     }
 
-    this.frameTarget.src = window.location.href
+    const targetUrl = this.urlValue || this.frameTarget.getAttribute("src") || window.location.href
+    this.frameTarget.src = targetUrl
     this.frameTarget.reload()
   }
 

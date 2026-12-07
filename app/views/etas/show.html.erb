@@ -1,130 +1,147 @@
-<% content_for :title, "Live Arrivals — Line #{@route_id} | Onibus Pulse" %>
+<% content_for :title, "Previsões ao Vivo — Linha #{@route_id} | Onibus Pulse" %>
 <% content_for :back_path, route_shape_path(@route_id, @shape_id) %>
 
-<div class="eta-screen" data-controller="eta-poll" data-eta-poll-interval-value="30000">
-  <%= turbo_frame_tag "eta_results", data: { eta_poll_target: "frame" } do %>
-    <div class="screen-header-with-action">
-      <div class="screen-header">
-        <h2 class="screen-title">Live Arrivals</h2>
-        <p class="screen-subtitle">
-          Line <%= @route_id %><% if @stop_name.present? %> &middot; <%= @stop_name %><% end %> &middot;
-          <% if @result.status == :unavailable %>
-            Live data unavailable
-          <% else %>
-            Checked at <%= @result.fetched_at.in_time_zone(@time_zone).strftime("%H:%M:%S") %>
-          <% end %>
-        </p>
+<%= turbo_frame_tag "explore_pane", class: "explore-pane-frame" do %>
+  <div
+    class="eta-screen"
+    data-controller="eta-poll"
+    data-eta-poll-interval-value="30000"
+    data-eta-poll-url-value="<%= request.fullpath %>"
+  >
+    <div class="pane-inline-nav">
+      <%= link_to route_shape_path(@route_id, @shape_id, direction_headsign: @direction_headsign), class: "pane-back-link", data: { turbo_frame: "explore_pane" } do %>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"/>
+        </svg>
+        <span>Pontos</span>
+      <% end %>
+      <%= link_to "Tela cheia", request.fullpath, class: "pane-fullview-link", data: { turbo_frame: "_top" } %>
+    </div>
+
+    <%= turbo_frame_tag "eta_results", class: "eta-results-frame", data: { eta_poll_target: "frame" } do %>
+      <div class="screen-header-with-action">
+        <div class="screen-header">
+          <h2 class="screen-title">Previsões ao Vivo</h2>
+          <p class="screen-subtitle">
+            Linha <%= @route_id %><% if @stop_name.present? %> &middot; <%= @stop_name %><% end %> &middot;
+            <% if @result.status == :unavailable %>
+              Dados ao vivo indisponíveis
+            <% else %>
+              Atualizado às <%= @result.fetched_at.in_time_zone(@time_zone).strftime("%H:%M:%S") %>
+            <% end %>
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="refresh-button"
+          data-action="click->eta-poll#refresh"
+          data-eta-poll-target="button"
+          title="Atualizar manualmente"
+          aria-label="Atualizar manualmente"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+          </svg>
+        </button>
       </div>
 
-      <button
-        type="button"
-        class="refresh-button"
-        data-action="click->eta-poll#refresh"
-        data-eta-poll-target="button"
-        title="Manual refresh"
-        aria-label="Manual refresh"
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
-        </svg>
-      </button>
-    </div>
+      <div class="pin-action-bar">
+        <%= link_to new_commute_watch_path(
+              route_id: @route_id,
+              shape_id: @shape_id,
+              stop_id: @stop_id,
+              stop_name: @stop_name,
+              direction_headsign: @direction_headsign
+            ),
+            class: "pin-stop-button",
+            data: { turbo_frame: "_top" } do %>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
+          </svg>
+          <span>Fixar este ponto e horário</span>
+        <% end %>
 
-    <div class="pin-action-bar">
-      <%= link_to new_commute_watch_path(
-            route_id: @route_id,
-            shape_id: @shape_id,
-            stop_id: @stop_id,
-            stop_name: @stop_name,
-            direction_headsign: @direction_headsign
-          ),
-          class: "pin-stop-button",
-          data: { turbo_frame: "_top" } do %>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
-        </svg>
-        <span>Pin this stop &amp; schedule</span>
-      <% end %>
-
-      <% if @pinned_watches.any? %>
-        <div class="pinned-badges">
-          <% @pinned_watches.each do |watch| %>
-            <%= link_to edit_commute_watch_path(watch), class: "pinned-badge #{watch.active? ? 'is-active' : 'is-paused'}", data: { turbo_frame: "_top" } do %>
-              <span><%= watch.label %> &middot; <%= watch.target_time %></span>
+        <% if @pinned_watches.any? %>
+          <div class="pinned-badges">
+            <% @pinned_watches.each do |watch| %>
+              <%= link_to edit_commute_watch_path(watch), class: "pinned-badge #{watch.active? ? 'is-active' : 'is-paused'}", data: { turbo_frame: "_top" } do %>
+                <span><%= watch.label %> &middot; <%= watch.target_time %></span>
+              <% end %>
             <% end %>
-          <% end %>
-        </div>
-      <% end %>
-    </div>
-
-    <div class="eta-list">
-      <% case @result.status %>
-      <% when :unavailable %>
-        <div class="state-message error">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
-          </svg>
-          <p>Could not reach the live bus feed right now.</p>
-          <p class="small-text">Auto-refresh will keep retrying, or tap below to try again.</p>
-          <%= link_to "Retry", eta_path(@route_id, @shape_id, @stop_id), class: "retry-button" %>
-        </div>
-      <% when :not_found %>
-        <div class="state-message error">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
-          </svg>
-          <p><%= @result.error %></p>
-          <%= link_to "Back to stops", route_shape_path(@route_id, @shape_id), class: "retry-button", data: { turbo_frame: "_top" } %>
-        </div>
-      <% when :empty %>
-        <div class="state-message">
-          <svg class="offline-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>
-          </svg>
-          <p>No active vehicles found for this route right now.</p>
-          <p class="small-text">Buses might be out of service or real-time telemetry is not active.</p>
-        </div>
-      <% when :ok %>
-        <% @result.etas.each do |eta| %>
-          <div class="eta-card">
-            <div class="eta-main">
-              <div class="vehicle-info">
-                <span class="vehicle-label">Vehicle</span>
-                <span class="vehicle-id">#<%= eta.vehicle_prefix %></span>
-              </div>
-              <div class="arrival-countdown">
-                <% if eta.status == "Arrived" %>
-                  <span class="minutes arrived">Arrived</span>
-                <% else %>
-                  <span class="minutes"><%= eta.remaining_minutes %></span>
-                  <span class="minutes-label">min</span>
-                <% end %>
-              </div>
-            </div>
-
-            <div class="eta-details">
-              <div class="detail-item">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-                </svg>
-                <span>Scheduled: <%= eta.scheduled_arrival %> (ETA <%= eta.eta_time %>)</span>
-              </div>
-              <div class="status-badge <%= eta.delay_seconds > 60 ? 'delayed' : 'on-time' %>">
-                <% if eta.delay_seconds > 60 %>
-                  <%= eta.delay_seconds / 60 %>m delay
-                <% else %>
-                  On time
-                <% end %>
-              </div>
-            </div>
-
-            <div class="live-indicator">
-              <div class="pulse-dot mini"></div>
-              <span>Live tracking active</span>
-            </div>
           </div>
         <% end %>
-      <% end %>
-    </div>
-  <% end %>
-</div>
+      </div>
+
+      <div class="eta-list explore-scroll-body">
+        <% case @result.status %>
+        <% when :unavailable %>
+          <div class="state-message error">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+            </svg>
+            <p>Não foi possível acessar os dados ao vivo agora.</p>
+            <p class="small-text">A atualização automática continuará tentando, ou toque abaixo para tentar novamente.</p>
+            <%= link_to "Tentar novamente", eta_path(@route_id, @shape_id, @stop_id), class: "retry-button" %>
+          </div>
+        <% when :not_found %>
+          <div class="state-message error">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+            </svg>
+            <p><%= @result.error %></p>
+            <%= link_to "Voltar aos pontos", route_shape_path(@route_id, @shape_id), class: "retry-button", data: { turbo_frame: "explore_pane" } %>
+          </div>
+        <% when :empty %>
+          <div class="state-message">
+            <svg class="offline-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>
+            </svg>
+            <p>Nenhum veículo ativo encontrado nesta linha agora.</p>
+            <p class="small-text">Os ônibus podem estar fora de operação ou sem rastreamento em tempo real.</p>
+          </div>
+        <% when :ok %>
+          <% @result.etas.each do |eta| %>
+            <div class="eta-card">
+              <div class="eta-main">
+                <div class="vehicle-info">
+                  <span class="vehicle-label">Veículo</span>
+                  <span class="vehicle-id">#<%= eta.vehicle_prefix %></span>
+                </div>
+                <div class="arrival-countdown">
+                  <% if eta.status == "Arrived" %>
+                    <span class="minutes arrived">Chegou</span>
+                  <% else %>
+                    <span class="minutes"><%= eta.remaining_minutes %></span>
+                    <span class="minutes-label">min</span>
+                  <% end %>
+                </div>
+              </div>
+
+              <div class="eta-details">
+                <div class="detail-item">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                  </svg>
+                  <span>Previsto: <%= eta.scheduled_arrival %> (Chegada <%= eta.eta_time %>)</span>
+                </div>
+                <div class="status-badge <%= eta.delay_seconds > 60 ? 'delayed' : 'on-time' %>">
+                  <% if eta.delay_seconds > 60 %>
+                    <%= eta.delay_seconds / 60 %> min de atraso
+                  <% else %>
+                    No horário
+                  <% end %>
+                </div>
+              </div>
+
+              <div class="live-indicator">
+                <div class="pulse-dot mini"></div>
+                <span>Rastreamento ao vivo ativo</span>
+              </div>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

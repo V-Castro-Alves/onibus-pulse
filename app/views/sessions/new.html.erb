@@ -1,29 +1,29 @@
-<% content_for :title, "Sign In | Onibus Pulse" %>
+<% content_for :title, "Entrar | Onibus Pulse" %>
 <% content_for :back_path, root_path %>
 
 <div class="watch-screen">
   <div class="screen-header">
-    <h2 class="screen-title">Sign In</h2>
-    <p class="screen-subtitle">Sync your pinned commutes and Web Push alerts across your computer and smartphone.</p>
+    <h2 class="screen-title">Entrar</h2>
+    <p class="screen-subtitle">Sincronize seus trajetos fixados e alertas push no computador e no celular.</p>
   </div>
 
   <%= form_with url: session_path, class: "watch-form" do |f| %>
     <div class="form-field">
-      <%= f.label :email_address, "Email" %>
-      <%= f.email_field :email_address, required: true, autofocus: true, autocomplete: "username", placeholder: "you@example.com", class: "text-input" %>
+      <%= f.label :email_address, "E-mail" %>
+      <%= f.email_field :email_address, required: true, autofocus: true, autocomplete: "username", placeholder: "voce@exemplo.com", class: "text-input" %>
     </div>
 
     <div class="form-field">
-      <%= f.label :password, "Password" %>
+      <%= f.label :password, "Senha" %>
       <%= f.password_field :password, required: true, autocomplete: "current-password", placeholder: "••••••••", class: "text-input" %>
     </div>
 
     <div class="form-actions">
-      <%= f.submit "Sign in", class: "primary-button" %>
+      <%= f.submit "Entrar", class: "primary-button" %>
     </div>
 
     <p class="auth-switch">
-      New to Onibus Pulse? <%= link_to "Create an account", new_registration_path, class: "action-link" %>
+      Novo no Onibus Pulse? <%= link_to "Criar uma conta", new_registration_path, class: "action-link" %>
     </p>
   <% end %>
 </div>

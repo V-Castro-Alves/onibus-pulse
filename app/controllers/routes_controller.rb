@@ -5,14 +5,16 @@ class RoutesController < ApplicationController
     respond_to do |format|
       format.html do
         @commute_watches = authenticated? ? current_user.commute_watches.ordered : []
-        @hero_watch = select_hero_watch(@commute_watches)
+        @hero_watch = select_hero_watch(@commute_watches, selected_id: params[:watch_id])
+        @other_watches = @commute_watches.reject { |watch| watch == @hero_watch }
         @routes = transit_service.flat_routes(query: @query)
         @error = nil
       rescue OnibusPulse::UpstreamError
         @commute_watches ||= authenticated? ? current_user.commute_watches.ordered : []
-        @hero_watch ||= select_hero_watch(@commute_watches)
+        @hero_watch ||= select_hero_watch(@commute_watches, selected_id: params[:watch_id])
+        @other_watches ||= @commute_watches.reject { |watch| watch == @hero_watch }
         @routes = []
-        @error = "Could not load bus routes right now. Please try again."
+        @error = "Não foi possível carregar as linhas de ônibus agora. Tente novamente."
       end
 
       format.json do
@@ -50,7 +52,7 @@ class RoutesController < ApplicationController
     respond_to do |format|
       format.html do
         @trips = []
-        @error = "Could not load directions for this route."
+        @error = "Não foi possível carregar os sentidos desta linha."
       end
       format.json { render json: { error: "Failed to fetch route directions" }, status: :bad_gateway }
     end
@@ -58,7 +60,12 @@ class RoutesController < ApplicationController
 
   private
 
-  def select_hero_watch(watches)
+  def select_hero_watch(watches, selected_id: nil)
+    if selected_id.present?
+      selected = watches.find { |w| w.id.to_s == selected_id.to_s }
+      return selected if selected
+    end
+
     enabled = watches.select(&:active?)
     return nil if enabled.empty?
 

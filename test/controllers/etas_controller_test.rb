@@ -23,7 +23,7 @@ class EtasControllerTest < ActionDispatch::IntegrationTest
       assert_select "turbo-frame#eta_results"
       assert_select ".vehicle-id", "#BUS1"
       assert_select ".minutes", "7"
-      assert_select ".status-badge.delayed", /2m delay/
+      assert_select ".status-badge.delayed", /2 min de atraso/
 
       get eta_path("0800", "SH1", "ST1", format: :json)
       assert_response :success
@@ -55,7 +55,7 @@ class EtasControllerTest < ActionDispatch::IntegrationTest
 
     get eta_path("0800", "SH1", "ST1")
     assert_response :success
-    assert_select ".state-message", /No active vehicles found/
+    assert_select ".state-message", /Nenhum veículo ativo encontrado/
 
     get eta_path("0800", "SH1", "ST1", format: :json)
     assert_response :success

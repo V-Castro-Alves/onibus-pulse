@@ -50,9 +50,9 @@ class CheckCommuteWatchesJobTest < ActiveSupport::TestCase
     assert_equal 1, sent.size
     assert_equal "https://push.example.com/commuter", sent.last[:endpoint]
     payload = JSON.parse(sent.last[:message])
-    assert_equal "Going to College — Line 0041", payload["title"]
-    assert_includes payload["body"], "Bus #2601 is 12 min away from Terminal Norte"
-    assert_includes payload["body"], "+2m delay"
+    assert_equal "Going to College — Linha 0041", payload["title"]
+    assert_includes payload["body"], "Ônibus #2601 a 12 min de Terminal Norte"
+    assert_includes payload["body"], "+2 min de atraso"
 
     # Second check 1 minute later with similar delay (+140s) -> deduplicated, no notification
     later = @zone.local(2026, 6, 15, 7, 21, 0)
@@ -68,7 +68,7 @@ class CheckCommuteWatchesJobTest < ActiveSupport::TestCase
     ], later)
     assert_equal 1, CheckCommuteWatchesJob.new.perform(now: later, transit_service: stub_delayed, notifier:)
     assert_equal 2, sent.size
-    assert_includes JSON.parse(sent.last[:message])["body"], "+6m delay"
+    assert_includes JSON.parse(sent.last[:message])["body"], "+6 min de atraso"
   end
 
   test "does not notify when bus is still outside notify_before_minutes" do

@@ -29,16 +29,16 @@ class CommuteWatchTest < ActiveSupport::TestCase
 
   test "formats human-readable days_summary" do
     watch = CommuteWatch.new(days_of_week: "1,2,3,4,5")
-    assert_equal "Weekdays", watch.days_summary
+    assert_equal "Dias úteis", watch.days_summary
 
     watch.day_numbers = [ 6, 7 ]
-    assert_equal "Weekends", watch.days_summary
+    assert_equal "Fins de semana", watch.days_summary
 
     watch.day_numbers = [ 1, 2, 3, 4, 5, 6, 7 ]
-    assert_equal "Every day", watch.days_summary
+    assert_equal "Todos os dias", watch.days_summary
 
     watch.day_numbers = [ 1, 3, 5 ]
-    assert_equal "Mon, Wed, Fri", watch.days_summary
+    assert_equal "Seg, Qua, Sex", watch.days_summary
   end
 
   test "active_at? respects active flag, weekday, and watch window in transit timezone" do
@@ -112,5 +112,32 @@ class CommuteWatchTest < ActiveSupport::TestCase
 
     eta = OnibusPulse::EtaCalculator::Eta.new("NIGHT1", "00:10:00", 0, "00:10:00", 20, "20m")
     assert_equal "NIGHT1", watch.matching_eta([ eta ], now: monday_night)&.vehicle_prefix
+  end
+
+  test "departure_cue computes calm, soon, urgent, and arrived cues from notify_before_minutes" do
+    watch = CommuteWatch.new(notify_before_minutes: 10)
+
+    calm_eta = OnibusPulse::EtaCalculator::Eta.new("B1", "07:30:00", 0, "07:30:00", 22, "22m")
+    calm = watch.departure_cue(calm_eta)
+    assert_equal :calm, calm[:level]
+    assert_equal "Saia em 12 min", calm[:label]
+
+    soon_eta = OnibusPulse::EtaCalculator::Eta.new("B2", "07:30:00", 0, "07:30:00", 14, "14m")
+    soon = watch.departure_cue(soon_eta)
+    assert_equal :soon, soon[:level]
+    assert_equal "Saia em 4 min", soon[:label]
+
+    urgent_eta = OnibusPulse::EtaCalculator::Eta.new("B3", "07:30:00", 0, "07:30:00", 8, "8m")
+    urgent = watch.departure_cue(urgent_eta)
+    assert_equal :urgent, urgent[:level]
+    assert_equal "Saia agora", urgent[:label]
+
+    arrived_eta = OnibusPulse::EtaCalculator::Eta.new("B4", "07:30:00", 0, "07:30:00", 0, "Arrived")
+    arrived = watch.departure_cue(arrived_eta)
+    assert_equal :urgent, arrived[:level]
+    assert_equal "Ônibus chegando agora", arrived[:label]
+    assert_equal 100, arrived[:progress_pct]
+
+    assert_nil watch.departure_cue(nil)
   end
 end

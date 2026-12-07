@@ -1,15 +1,15 @@
-<% content_for :title, "Edit Pinned Commute | Onibus Pulse" %>
+<% content_for :title, "Editar Trajeto Fixado | Onibus Pulse" %>
 <% content_for :back_path, root_path %>
 
 <div class="watch-screen">
   <div class="screen-header">
-    <h2 class="screen-title">Edit Pinned Commute</h2>
+    <h2 class="screen-title">Editar Trajeto Fixado</h2>
     <p class="screen-subtitle"><%= @commute_watch.label %></p>
   </div>
 
   <%= render "form", commute_watch: @commute_watch %>
 
   <div class="danger-zone">
-    <%= button_to "Remove pinned commute", commute_watch_path(@commute_watch), method: :delete, class: "danger-button", data: { turbo_confirm: "Remove this pinned commute?" } %>
+    <%= button_to "Remover trajeto fixado", commute_watch_path(@commute_watch), method: :delete, class: "danger-button", data: { turbo_confirm: "Remover este trajeto fixado?" } %>
   </div>
 </div>

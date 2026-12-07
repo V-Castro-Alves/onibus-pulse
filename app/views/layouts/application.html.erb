@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <title><%= content_for(:title) || "Onibus Pulse" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#eef1f6">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Onibus Pulse">
     <meta name="mobile-web-app-capable" content="yes">
@@ -10,6 +11,21 @@
     <%= csp_meta_tag %>
     <% if ENV["VAPID_PUBLIC_KEY"].present? %>
       <meta name="vapid-public-key" content="<%= ENV["VAPID_PUBLIC_KEY"] %>">
+    <% end %>
+
+    <%= javascript_tag do %>
+      (function() {
+        try {
+          var pref = window.localStorage.getItem("onibus-pulse-theme") || "system";
+          var dark = pref === "dark" || (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var theme = dark ? "dark" : "light";
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.dataset.themePreference = pref;
+          document.documentElement.style.colorScheme = theme;
+          var meta = document.querySelector("meta[name='theme-color']");
+          if (meta) meta.setAttribute("content", dark ? "#0b0f17" : "#eef1f6");
+        } catch (e) {}
+      })();
     <% end %>
 
     <%= yield :head %>
@@ -24,13 +40,13 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
-    <div class="app-container">
+  <body data-controller="theme">
+    <div class="app-container <%= content_for(:container_class) %>">
       <header class="app-header">
-        <div class="header-content">
+        <div class="header-content <%= content_for(:header_class) %>">
           <div class="header-left">
             <% if content_for?(:back_path) %>
-              <%= link_to yield(:back_path), class: "back-button", aria: { label: "Go back" } do %>
+              <%= link_to yield(:back_path), class: "back-button", aria: { label: "Voltar" } do %>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="m15 18-6-6 6-6"/>
                 </svg>
@@ -47,22 +63,117 @@
             <% end %>
           </div>
 
-          <nav class="segmented-nav" aria-label="Primary">
-            <%= link_to "Commutes", root_path, class: "seg-item #{controller_name == 'assistant' ? '' : 'is-active'}" %>
-            <%= link_to "Ask AI", assistant_path, class: "seg-item #{controller_name == 'assistant' ? 'is-active' : ''}" %>
+          <nav class="segmented-nav" aria-label="Navegação principal">
+            <%= link_to "Trajetos", root_path, class: "seg-item #{controller_name == 'assistant' ? '' : 'is-active'}" %>
+            <%= link_to "Assistente IA", assistant_path, class: "seg-item #{controller_name == 'assistant' ? 'is-active' : ''}" %>
           </nav>
 
           <div class="header-right">
-            <% if authenticated? %>
-              <%= button_to "Sign out", session_path, method: :delete, class: "header-auth-link", title: current_user.email_address %>
-            <% else %>
-              <%= link_to "Sign in", new_session_path, class: "header-auth-link" %>
-            <% end %>
+            <button
+              type="button"
+              class="icon-button"
+              data-action="click->theme#toggle"
+              aria-label="Alternar tema"
+              title="Alternar modo escuro"
+            >
+              <svg data-theme-target="toggleIconSun" hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+              </svg>
+              <svg data-theme-target="toggleIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+              </svg>
+            </button>
+
+            <div class="account-menu" data-controller="account-menu">
+              <button
+                type="button"
+                class="account-trigger"
+                data-account-menu-target="trigger"
+                data-action="click->account-menu#toggle"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-label="Conta e configurações"
+              >
+                <% if authenticated? %>
+                  <span class="account-avatar" aria-hidden="true">
+                    <%= (current_user.name.presence || current_user.email_address).first.upcase %>
+                  </span>
+                  <span class="account-trigger-label">Conta</span>
+                <% else %>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <span class="account-trigger-label">Menu</span>
+                <% end %>
+                <svg class="account-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </button>
+
+              <div
+                class="account-popover"
+                data-account-menu-target="panel"
+                role="dialog"
+                aria-label="Configurações da conta"
+                hidden
+              >
+                <% if authenticated? %>
+                  <div class="popover-section popover-identity">
+                    <span class="account-avatar account-avatar--lg" aria-hidden="true">
+                      <%= (current_user.name.presence || current_user.email_address).first.upcase %>
+                    </span>
+                    <div class="popover-identity-text">
+                      <strong class="popover-name"><%= current_user.name.presence || "Passageiro" %></strong>
+                      <span class="popover-email"><%= current_user.email_address %></span>
+                    </div>
+                  </div>
+                <% else %>
+                  <div class="popover-section">
+                    <div class="popover-section-title">Conta</div>
+                    <p class="popover-help">Entre para sincronizar seus trajetos fixados e receber alertas de ônibus em todos os dispositivos.</p>
+                    <div class="popover-auth-actions">
+                      <%= link_to "Entrar", new_session_path, class: "push-btn primary" %>
+                      <%= link_to "Criar conta", new_registration_path, class: "push-btn secondary" %>
+                    </div>
+                  </div>
+                <% end %>
+
+                <div class="popover-section">
+                  <div class="popover-section-header">
+                    <span class="popover-section-title">Aparência</span>
+                  </div>
+                  <div class="theme-segmented" role="group" aria-label="Tema de cores">
+                    <button type="button" class="theme-seg-btn" data-theme-target="option" data-theme-mode="light" data-action="click->theme#select" aria-pressed="false">Claro</button>
+                    <button type="button" class="theme-seg-btn" data-theme-target="option" data-theme-mode="dark" data-action="click->theme#select" aria-pressed="false">Escuro</button>
+                    <button type="button" class="theme-seg-btn" data-theme-target="option" data-theme-mode="system" data-action="click->theme#select" aria-pressed="false">Auto</button>
+                  </div>
+                </div>
+
+                <% if authenticated? %>
+                  <div class="popover-section" data-controller="push-notifications" aria-label="Notificações push">
+                    <div class="popover-section-header">
+                      <span class="popover-section-title">Alertas de Ônibus</span>
+                      <span class="popover-status-pill is-off" data-push-notifications-target="statusBadge">Verificando</span>
+                    </div>
+                    <p class="popover-help" data-push-notifications-target="status">Verificando suporte a notificações…</p>
+                    <div class="popover-push-actions">
+                      <button type="button" class="push-btn primary" hidden data-push-notifications-target="enableButton" data-action="click->push-notifications#enable">Ativar alertas</button>
+                      <button type="button" class="push-btn secondary" hidden data-push-notifications-target="testButton" data-action="click->push-notifications#sendTest">Enviar teste</button>
+                      <button type="button" class="push-btn subtle" hidden data-push-notifications-target="disableButton" data-action="click->push-notifications#disable">Desativar</button>
+                    </div>
+                  </div>
+
+                  <div class="popover-footer">
+                    <%= button_to "Sair", session_path, method: :delete, class: "popover-signout-btn" %>
+                  </div>
+                <% end %>
+              </div>
+            </div>
           </div>
         </div>
       </header>
 
-      <main class="app-main">
+      <main class="app-main <%= content_for(:main_class) %>">
         <% if notice.present? %>
           <div class="flash-banner notice" role="status"><%= notice %></div>
         <% end %>
