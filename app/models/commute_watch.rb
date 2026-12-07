@@ -4,13 +4,13 @@ class CommuteWatch < ApplicationRecord
   belongs_to :user
 
   DAY_NAMES = {
-    1 => "Mon",
-    2 => "Tue",
-    3 => "Wed",
-    4 => "Thu",
-    5 => "Fri",
-    6 => "Sat",
-    7 => "Sun"
+    1 => "Seg",
+    2 => "Ter",
+    3 => "Qua",
+    4 => "Qui",
+    5 => "Sex",
+    6 => "Sáb",
+    7 => "Dom"
   }.freeze
 
   WEEKDAYS = [ 1, 2, 3, 4, 5 ].freeze
@@ -22,7 +22,7 @@ class CommuteWatch < ApplicationRecord
 
   validates :label, presence: true, length: { maximum: 80 }
   validates :route_id, :shape_id, :stop_id, presence: true
-  validates :target_time, presence: true, format: { with: /\A([01]\d|2[0-3]):[0-5]\d\z/, message: "must be in HH:MM format" }
+  validates :target_time, presence: true, format: { with: /\A([01]\d|2[0-3]):[0-5]\d\z/, message: "deve estar no formato HH:MM" }
   validates :window_minutes, numericality: { only_integer: true, greater_than_or_equal_to: 5, less_than_or_equal_to: 120 }
   validates :notify_before_minutes, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 60 }
   validate :validate_days_of_week
@@ -38,9 +38,9 @@ class CommuteWatch < ApplicationRecord
 
   def days_summary
     days = day_numbers
-    return "Every day" if days == ALL_DAYS
-    return "Weekdays" if days == WEEKDAYS
-    return "Weekends" if days == WEEKENDS
+    return "Todos os dias" if days == ALL_DAYS
+    return "Dias úteis" if days == WEEKDAYS
+    return "Fins de semana" if days == WEEKENDS
 
     days.filter_map { |d| DAY_NAMES[d] }.join(", ")
   end
@@ -83,6 +83,28 @@ class CommuteWatch < ApplicationRecord
     candidates.min_by { |c| c[:diff] }&.dig(:eta)
   end
 
+  # Computes an actionable departure cue & progress percentage from a live ETA
+  # using notify_before_minutes as the user's walking/prep buffer.
+  def departure_cue(eta)
+    return nil unless eta
+
+    buffer = notify_before_minutes.to_i
+    remaining = eta.status == "Arrived" ? 0 : eta.remaining_minutes.to_i
+    leave_in = remaining - buffer
+    horizon = [ buffer * 2, 30 ].max.to_f
+    progress_pct = (((horizon - [ remaining, 0 ].max) / horizon) * 100).round.clamp(8, 100)
+
+    if remaining <= 0
+      { level: :urgent, label: "Ônibus chegando agora", detail: "No ponto", progress_pct: 100 }
+    elsif leave_in <= 0
+      { level: :urgent, label: "Saia agora", detail: "Dentro da sua margem de #{buffer} min", progress_pct: [ progress_pct, 88 ].max }
+    elsif leave_in <= 5
+      { level: :soon, label: "Saia em #{leave_in} min", detail: "Margem de #{buffer} min antes do ônibus", progress_pct: progress_pct }
+    else
+      { level: :calm, label: "Saia em #{leave_in} min", detail: "Margem de #{buffer} min antes do ônibus", progress_pct: progress_pct }
+    end
+  end
+
   private
 
   def candidate_target_datetimes(local_now, zone)
@@ -100,7 +122,7 @@ class CommuteWatch < ApplicationRecord
   def validate_days_of_week
     days = day_numbers
     if days.empty? || !days.all? { |d| DAY_NAMES.key?(d) }
-      errors.add(:days_of_week, "must include at least one valid day of the week")
+      errors.add(:days_of_week, "deve incluir pelo menos um dia da semana válido")
     end
   end
 

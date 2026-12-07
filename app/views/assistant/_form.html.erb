@@ -1,9 +1,9 @@
 <%= form_with url: assistant_path, method: :post, id: "assistant_form", class: "chat-form" do |f| %>
   <%= f.text_field :prompt,
-    placeholder: configured ? "Ask about buses, stops, ETAs, or pin a commute..." : "Set an LLM API key to start chatting...",
+    placeholder: configured ? "Pergunte sobre linhas, pontos, previsões ou fixe um trajeto..." : "Configure uma chave de API de LLM para começar...",
     class: "chat-input",
     autocomplete: "off",
     required: true,
     disabled: !configured %>
-  <%= f.submit "Send", class: "chat-send-button", disabled: !configured %>
+  <%= f.submit "Enviar", class: "chat-send-button", disabled: !configured %>
 <% end %>

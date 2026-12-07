@@ -35,5 +35,8 @@ module OnibusPulse
     #
     # Default transit agency timezone used for schedule and ETA calculations.
     config.x.transit_time_zone = ENV.fetch("TRANSIT_TIME_ZONE", "America/Sao_Paulo")
+
+    config.i18n.available_locales = %i[pt-BR en]
+    config.i18n.default_locale = :"pt-BR"
   end
 end

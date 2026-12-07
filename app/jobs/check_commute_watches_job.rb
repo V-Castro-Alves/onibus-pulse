@@ -32,7 +32,7 @@ class CheckCommuteWatchesJob < ApplicationJob
       next unless should_notify?(watch, eta, now, zone)
 
       delivered = notifier.broadcast(
-        title: "#{watch.label} — Line #{watch.route_id}",
+        title: "#{watch.label} — Linha #{watch.route_id}",
         body: build_notification_body(watch, eta),
         path: Rails.application.routes.url_helpers.eta_path(
           watch.route_id,
@@ -77,13 +77,13 @@ class CheckCommuteWatchesJob < ApplicationJob
   end
 
   def build_notification_body(watch, eta)
-    stop_label = watch.stop_name.presence || "stop #{watch.stop_id}"
+    stop_label = watch.stop_name.presence || "ponto #{watch.stop_id}"
     delay_note = if eta.delay_seconds >= 60
-      ", +#{eta.delay_seconds / 60}m delay"
+      ", +#{eta.delay_seconds / 60} min de atraso"
     else
-      ", on time"
+      ", no horário"
     end
 
-    "Bus ##{eta.vehicle_prefix} is #{eta.remaining_minutes} min away from #{stop_label} (ETA #{eta.eta_time}#{delay_note})."
+    "Ônibus ##{eta.vehicle_prefix} a #{eta.remaining_minutes} min de #{stop_label} (previsão #{eta.eta_time}#{delay_note})."
   end
 end

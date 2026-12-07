@@ -98,7 +98,7 @@ module OnibusPulse
       )
 
       assert_equal "created", created[:status]
-      assert_equal "Weekdays", created[:days]
+      assert_equal "Dias úteis", created[:days]
 
       list_tool = Tools::ListCommuteWatchesTool.new(user: user)
       listed = list_tool.execute

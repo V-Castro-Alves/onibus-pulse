@@ -11,7 +11,7 @@ class AssistantControllerTest < ActionDispatch::IntegrationTest
   test "GET /assistant renders chat interface" do
     get assistant_path
     assert_response :success
-    assert_select ".screen-title", "Transit AI Assistant"
+    assert_select ".screen-title", "Assistente IA de Transporte"
     assert_select "#assistant_form"
   end
 

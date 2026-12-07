@@ -30,7 +30,7 @@ class CommuteWatchesController < ApplicationController
     @commute_watch = current_user.commute_watches.new(commute_watch_params)
 
     if @commute_watch.save
-      redirect_to root_path, notice: "Pinned \"#{@commute_watch.label}\" for #{@commute_watch.target_time}."
+      redirect_to root_path, notice: "Trajeto \"#{@commute_watch.label}\" fixado para #{@commute_watch.target_time}."
     else
       render :new, status: :unprocessable_entity
     end
@@ -41,7 +41,7 @@ class CommuteWatchesController < ApplicationController
 
   def update
     if @commute_watch.update(commute_watch_params)
-      redirect_to root_path, notice: "Updated \"#{@commute_watch.label}\"."
+      redirect_to root_path, notice: "Trajeto \"#{@commute_watch.label}\" atualizado."
     else
       render :edit, status: :unprocessable_entity
     end
@@ -50,7 +50,7 @@ class CommuteWatchesController < ApplicationController
   def destroy
     label = @commute_watch.label
     @commute_watch.destroy
-    redirect_to root_path, notice: "Removed \"#{label}\"."
+    redirect_to root_path, notice: "Trajeto \"#{label}\" removido."
   end
 
   def toggle
@@ -98,8 +98,8 @@ class CommuteWatchesController < ApplicationController
 
   def default_label(route_id, stop_name)
     return "" if route_id.blank?
-    return "Line #{route_id} — #{stop_name}".truncate(80) if stop_name.present?
+    return "Linha #{route_id} — #{stop_name}".truncate(80) if stop_name.present?
 
-    "Line #{route_id}"
+    "Linha #{route_id}"
   end
 end

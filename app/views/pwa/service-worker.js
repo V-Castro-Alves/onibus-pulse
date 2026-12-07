@@ -2,7 +2,7 @@ self.addEventListener("push", (event) => {
   const payload = event.data ? event.data.json() : {}
   const title = payload.title || "Onibus Pulse"
   const options = {
-    body: payload.body || "Your bus update is ready.",
+    body: payload.body || "A atualização do seu ônibus está pronta.",
     icon: "/icon.png",
     badge: "/icon.png",
     tag: payload.tag || "onibus-pulse",

@@ -28,12 +28,12 @@ class PushSubscriptionsController < ApplicationController
   def test_notification
     notifier = OnibusPulse::WebPushNotifier.new
     unless notifier.configured?
-      return render json: { error: "VAPID keys are not configured on the server." }, status: :service_unavailable
+      return render json: { error: "As chaves VAPID não estão configuradas no servidor." }, status: :service_unavailable
     end
 
     delivered = notifier.broadcast(
       title: "Onibus Pulse",
-      body: "Web Push notifications are active for #{current_user.display_name}! You'll be alerted when your pinned buses approach.",
+      body: "As notificações push estão ativas para #{current_user.display_name}! Você será avisado quando seus ônibus fixados estiverem chegando.",
       path: root_path,
       subscriptions: current_user.push_subscriptions
     )

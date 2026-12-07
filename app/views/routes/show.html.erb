@@ -1,44 +1,54 @@
-<% content_for :title, "Line #{@route_id} — Select Direction | Onibus Pulse" %>
+<% content_for :title, "Linha #{@route_id} — Selecionar Sentido | Onibus Pulse" %>
 <% content_for :back_path, root_path %>
 
-<div class="route-detail-screen">
-  <div class="screen-header">
-    <h2 class="screen-title">Select Direction</h2>
-    <p class="screen-subtitle">Line <%= @route_id %></p>
-  </div>
-
-  <div class="trips-list">
-    <% if @error.present? %>
-      <div class="state-message error">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+<%= turbo_frame_tag "explore_pane", class: "explore-pane-frame" do %>
+  <div class="route-detail-screen">
+    <div class="pane-inline-header">
+      <%= link_to root_path, class: "pane-back-link", data: { turbo_frame: "explore_pane" } do %>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"/>
         </svg>
-        <p><%= @error %></p>
-        <%= link_to "Retry", route_path(@route_id), class: "retry-button" %>
+        <span>Todas as Linhas</span>
+      <% end %>
+      <div class="screen-header">
+        <h2 class="screen-title">Selecionar Sentido</h2>
+        <p class="screen-subtitle">Linha <%= @route_id %></p>
       </div>
-    <% elsif @trips.empty? %>
-      <div class="state-message">
-        <p>No directions found for this route.</p>
-      </div>
-    <% else %>
-      <% @trips.each do |trip| %>
-        <%= link_to route_shape_path(@route_id, trip[:shape_id], direction_headsign: trip[:trip_headsign]), class: "trip-card" do %>
-          <div class="trip-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>
-            </svg>
-          </div>
-          <div class="trip-info">
-            <span class="trip-label">To</span>
-            <span class="trip-headsign"><%= trip[:trip_headsign] %></span>
-          </div>
-          <div class="trip-action">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
-            </svg>
-          </div>
+    </div>
+
+    <div class="trips-list explore-scroll-body">
+      <% if @error.present? %>
+        <div class="state-message error">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+          </svg>
+          <p><%= @error %></p>
+          <%= link_to "Tentar novamente", route_path(@route_id), class: "retry-button" %>
+        </div>
+      <% elsif @trips.empty? %>
+        <div class="state-message">
+          <p>Nenhum sentido encontrado para esta linha.</p>
+        </div>
+      <% else %>
+        <% @trips.each do |trip| %>
+          <%= link_to route_shape_path(@route_id, trip[:shape_id], direction_headsign: trip[:trip_headsign]), class: "trip-card", data: { turbo_frame: "explore_pane" } do %>
+            <div class="trip-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>
+              </svg>
+            </div>
+            <div class="trip-info">
+              <span class="trip-label">Sentido</span>
+              <span class="trip-headsign"><%= trip[:trip_headsign] %></span>
+            </div>
+            <div class="trip-action">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+              </svg>
+            </div>
+          <% end %>
         <% end %>
       <% end %>
-    <% end %>
+    </div>
   </div>
-</div>
+<% end %>

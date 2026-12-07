@@ -49,7 +49,7 @@ class CommuteWatchesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".pinned-card .pinned-time", "07:30"
 
     watch = CommuteWatch.last
-    assert_equal "Weekdays", watch.days_summary
+    assert_equal "Dias úteis", watch.days_summary
 
     # Toggle pause
     patch toggle_commute_watch_path(watch)
@@ -71,7 +71,7 @@ class CommuteWatchesControllerTest < ActionDispatch::IntegrationTest
     watch.reload
     assert_equal "College Morning Bus", watch.label
     assert_equal "07:45", watch.target_time
-    assert_equal "Mon, Wed, Fri", watch.days_summary
+    assert_equal "Seg, Qua, Sex", watch.days_summary
 
     # JSON index
     get commute_watches_path(format: :json)
@@ -115,7 +115,8 @@ class CommuteWatchesControllerTest < ActionDispatch::IntegrationTest
       assert_select "turbo-frame#hero_watch"
       assert_select ".hero-label", "Going to College"
       assert_select ".hero-number", "5"
-      assert_select ".status-pill.on-time", "On time"
+      assert_select ".status-pill.on-time", "No horário"
+      assert_select ".departure-cue.is-urgent .departure-cue-label", "Saia agora"
     end
   end
 

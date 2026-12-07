@@ -12,7 +12,7 @@ class RegistrationsController < ApplicationController
 
     if @user.save
       start_new_session_for(@user)
-      redirect_to after_authentication_url, notice: "Account created! Your pinned commutes now sync across devices."
+      redirect_to after_authentication_url, notice: "Conta criada! Seus trajetos fixados agora sincronizam entre dispositivos."
     else
       render :new, status: :unprocessable_entity
     end

@@ -6,7 +6,7 @@ class ShapesController < ApplicationController
     @error = nil
   rescue OnibusPulse::UpstreamError
     @stops = []
-    @error = "Could not load stops for this direction."
+    @error = "Não foi possível carregar os pontos deste sentido."
   end
 
   def stops

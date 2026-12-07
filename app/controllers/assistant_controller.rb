@@ -14,7 +14,7 @@ class AssistantController < ApplicationController
   def create
     prompt = params[:prompt].to_s.strip
     if prompt.blank?
-      return respond_with_error("Please enter a question.", status: :unprocessable_entity)
+      return respond_with_error("Digite uma pergunta.", status: :unprocessable_entity)
     end
 
     history = current_user.assistant_messages.chronological.last(HISTORY_LIMIT).map do |msg|
@@ -34,12 +34,12 @@ class AssistantController < ApplicationController
     respond_with_error(e.message, status: :service_unavailable)
   rescue StandardError => e
     Rails.logger.error("AssistantController error: #{e.class}: #{e.message}")
-    respond_with_error("The AI assistant could not answer right now: #{e.message}", status: :bad_gateway)
+    respond_with_error("O assistente de IA não conseguiu responder agora: #{e.message}", status: :bad_gateway)
   end
 
   def destroy
     current_user.assistant_messages.delete_all
-    redirect_to assistant_path, notice: "Started a fresh conversation."
+    redirect_to assistant_path, notice: "Nova conversa iniciada."
   end
 
   private
