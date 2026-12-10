@@ -49,7 +49,8 @@ FROM base AS build
 
 ENV RAILS_ENV="production" \
     BUNDLE_DEPLOYMENT="1" \
-    BUNDLE_WITHOUT="development:test"
+    BUNDLE_WITHOUT="development:test" \
+    SOLID_QUEUE_IN_PUMA="true"
 
 RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y \
@@ -77,7 +78,8 @@ FROM base AS production
 
 ENV RAILS_ENV="production" \
     BUNDLE_DEPLOYMENT="1" \
-    BUNDLE_WITHOUT="development:test"
+    BUNDLE_WITHOUT="development:test" \
+    SOLID_QUEUE_IN_PUMA="true"
 
 RUN groupadd --system --gid 1000 rails && \
     useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash
