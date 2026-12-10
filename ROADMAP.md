@@ -27,6 +27,20 @@
 ### ✅ Phase 3 — Natural-Language AI Layer (RubyLLM) *(Implemented)*
 
 - [x] **💬 RubyLLM Transit Assistant (`/assistant`)**
-  - Built 6 `RubyLLM::Tool` classes (`SearchRoutesTool`, `GetRouteDirectionsTool`, `GetShapeStopsTool`, `GetStopEtasTool`, `ListCommuteWatchesTool`, `PinCommuteWatchTool`) backed by `OnibusPulse::TransitService` and `CommuteWatch`.
+  - Built 8 `RubyLLM::Tool` classes (`SearchRoutesTool`, `GetRouteDirectionsTool`, `GetShapeStopsTool`, `GetStopEtasTool`, `ListCommuteWatchesTool`, `PinCommuteWatchTool`, `UpdateCommuteWatchTool`, `DeleteCommuteWatchTool`) backed by `OnibusPulse::TransitService` and `CommuteWatch`.
   - Supports OpenAI (`OPENAI_API_KEY`), Anthropic (`ANTHROPIC_API_KEY`), and Google Gemini (`GEMINI_API_KEY`) with optional `LLM_MODEL` override.
   - Hotwire Turbo Stream chat UI at `/assistant` with persistent conversation history (`AssistantMessage`) and starter prompts.
+
+---
+
+### 🚧 Phase 4 — Production Readiness & Polish *(In Progress)*
+
+- [x] **🔧 Pre-Deploy Local Verification & Production Docker Readiness**
+  - Local Web Push / Solid Queue status and manual watch-check rake tasks (`web_push:status`, `web_push:check_watches`).
+  - Optional Cloudflare Quick Tunnel profile (`docker compose --profile tunnel up`) for HTTPS mobile PWA/Web Push testing without deploying.
+  - Production SQLite + Solid Cache / Solid Queue / Solid Cable configuration and local `docker-compose.prod.yml` smoke test.
+  - Conversational commute management (`UpdateCommuteWatchTool` and `DeleteCommuteWatchTool`) in `/assistant`.
+- [ ] **🚀 Production Deployment & Real-Device Pilot**
+  - Host over HTTPS (e.g., Kamal 2 on a low-cost VPS or Oracle Cloud Always Free) and run a multi-day live commute pilot.
+- [ ] **✨ Streaming Assistant & Account Lifecycle**
+  - Stream AI replies via Turbo Streams / Solid Cable and add password reset / account management flows.

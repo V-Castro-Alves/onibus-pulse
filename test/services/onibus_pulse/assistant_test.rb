@@ -18,7 +18,7 @@ module OnibusPulse
       assert_equal "gpt-4.1-mini", custom.active_model
     end
 
-    test "attaches all 6 transit tools and forwards prompt and history to chat" do
+    test "attaches all 8 transit tools and forwards prompt and history to chat" do
       captured = {}
       fake_response = Struct.new(:content).new("Line 0041 (#2601) arrives in 5 min.")
       fake_chat = Object.new
@@ -42,7 +42,7 @@ module OnibusPulse
 
       assert_equal "Line 0041 (#2601) arrives in 5 min.", reply
       assert_equal "gpt-4o-mini", captured[:model]
-      assert_equal 6, captured[:tools].size
+      assert_equal 8, captured[:tools].size
       assert_equal 1, captured[:history].size
       assert_includes captured[:instructions], "Onibus Pulse transit assistant"
     end
