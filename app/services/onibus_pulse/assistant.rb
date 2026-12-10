@@ -47,7 +47,9 @@ module OnibusPulse
         Tools::GetShapeStopsTool.new(transit_service: @transit_service),
         Tools::GetStopEtasTool.new(transit_service: @transit_service),
         Tools::ListCommuteWatchesTool.new(user: @user),
-        Tools::PinCommuteWatchTool.new(user: @user)
+        Tools::PinCommuteWatchTool.new(user: @user),
+        Tools::UpdateCommuteWatchTool.new(user: @user),
+        Tools::DeleteCommuteWatchTool.new(user: @user)
       ]
     end
 
@@ -76,6 +78,7 @@ module OnibusPulse
         Never invent route IDs, stop IDs, or arrival times — always query the tools first.
         When a user asks about a commute (for example "Should I leave for college now?"), check their pinned commutes first, then fetch live ETAs for the matching route, shape, and stop.
         When a user asks to pin a bus/stop/time, resolve the exact route_id, shape_id, and stop_id using the lookup tools before calling PinCommuteWatchTool.
+        When a user asks to pause, resume, edit, or delete a pinned commute, list their commutes first to find the exact ID before calling UpdateCommuteWatchTool or DeleteCommuteWatchTool.
         Keep answers concise, friendly, and directly actionable (mention vehicle prefix, minutes away, ETA, and any delay).
         Reply in the same language the user writes in (English or Portuguese).
       PROMPT

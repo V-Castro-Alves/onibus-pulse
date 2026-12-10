@@ -129,5 +129,68 @@ module OnibusPulse
       assert_includes Tools::GetRouteDirectionsTool.new(transit_service: @service).execute(route_id: "0041")[:error], "503"
       assert_includes Tools::GetShapeStopsTool.new(transit_service: @service).execute(shape_id: "0041-0")[:error], "503"
     end
+
+    test "UpdateCommuteWatchTool updates, pauses, and enforces ownership" do
+      owner = create_user(email: "owner_update@example.com")
+      other = create_user(email: "other_update@example.com")
+      watch = owner.commute_watches.create!(
+        label: "College",
+        route_id: "0041",
+        shape_id: "0041-0",
+        stop_id: "2553",
+        stop_name: "Terminal Norte",
+        target_time: "07:30",
+        days_of_week: "1,2,3,4,5"
+      )
+
+      guest = Tools::UpdateCommuteWatchTool.new(user: nil).execute(id: watch.id, active: false)
+      assert_equal "error", guest[:status]
+
+      not_owner = Tools::UpdateCommuteWatchTool.new(user: other).execute(id: watch.id, active: false)
+      assert_equal "error", not_owner[:status]
+      assert_includes not_owner[:errors].first, "not found"
+
+      updated = Tools::UpdateCommuteWatchTool.new(user: owner).execute(
+        id: watch.id,
+        label: "Morning College",
+        target_time: "07:45",
+        days_of_week: "1,2,3,4,5,6",
+        notify_before_minutes: 10,
+        window_minutes: 20,
+        active: false
+      )
+      assert_equal "updated", updated[:status]
+      assert_equal "Morning College", updated[:label]
+      assert_equal "07:45", updated[:target_time]
+      assert_equal false, updated[:active]
+
+      invalid = Tools::UpdateCommuteWatchTool.new(user: owner).execute(id: watch.id, target_time: "invalid")
+      assert_equal "error", invalid[:status]
+      assert_not_empty invalid[:errors]
+    end
+
+    test "DeleteCommuteWatchTool removes a watch and enforces ownership" do
+      owner = create_user(email: "owner_delete@example.com")
+      other = create_user(email: "other_delete@example.com")
+      watch = owner.commute_watches.create!(
+        label: "Work",
+        route_id: "0041",
+        shape_id: "0041-0",
+        stop_id: "2553",
+        target_time: "08:00"
+      )
+
+      guest = Tools::DeleteCommuteWatchTool.new(user: nil).execute(id: watch.id)
+      assert_equal "error", guest[:status]
+
+      not_owner = Tools::DeleteCommuteWatchTool.new(user: other).execute(id: watch.id)
+      assert_equal "error", not_owner[:status]
+      assert CommuteWatch.exists?(watch.id)
+
+      deleted = Tools::DeleteCommuteWatchTool.new(user: owner).execute(id: watch.id)
+      assert_equal "deleted", deleted[:status]
+      assert_equal "Work", deleted[:label]
+      assert_not CommuteWatch.exists?(watch.id)
+    end
   end
 end
