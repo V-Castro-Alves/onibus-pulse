@@ -16,9 +16,17 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
     volumes:
       - .:/rails
       - bundle_cache:/usr/local/bundle
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate --url http://web:3000
+    depends_on:
+      - web
 
 volumes:
   bundle_cache:
