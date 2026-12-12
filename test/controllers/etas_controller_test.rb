@@ -18,12 +18,19 @@ class EtasControllerTest < ActionDispatch::IntegrationTest
           ].to_json
         )
 
-      get eta_path("0800", "SH1", "ST1")
+      get eta_path("0800", "SH1", "ST1", return_to: "/")
       assert_response :success
       assert_select "turbo-frame#eta_results"
+      assert_select "a.back-button[href='/']"
+      assert_select ".eta-card.is-delayed"
+      assert_select ".arrival-countdown.is-delayed"
       assert_select ".vehicle-id", "#BUS1"
       assert_select ".minutes", "7"
       assert_select ".status-badge.delayed", /2 min de atraso/
+
+      get eta_path("0800", "SH1", "ST1", return_to: "//evil.example")
+      assert_response :success
+      assert_select "a.back-button[href='/routes/0800/shapes/SH1']"
 
       get eta_path("0800", "SH1", "ST1", format: :json)
       assert_response :success
