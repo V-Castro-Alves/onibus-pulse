@@ -1,15 +1,19 @@
 <% content_for :title, "Assistente IA de Transporte | Onibus Pulse" %>
 <% content_for :back_path, root_path %>
 
-<div class="assistant-screen">
+<div
+  class="assistant-screen"
+  data-controller="assistant-chat"
+  data-action="turbo:submit-start->assistant-chat#submitStart turbo:submit-end->assistant-chat#submitEnd"
+>
   <div class="screen-header-with-action">
     <div class="screen-header">
-      <h2 class="screen-title">Assistente IA de Transporte</h2>
+      <h1 class="screen-title">Assistente IA de Transporte</h1>
       <p class="screen-subtitle">
         <% if @configured %>
-          Com tecnologia RubyLLM &middot; <code><%= @active_model %></code>
+          Pergunte sobre linhas, previsões em tempo real ou peça para fixar um trajeto.
         <% else %>
-          Configure <code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code> ou <code>GEMINI_API_KEY</code> para ativar.
+          O assistente de IA está temporariamente indisponível.
         <% end %>
       </p>
     </div>
@@ -19,9 +23,9 @@
     <% end %>
   </div>
 
-  <div id="assistant_messages" class="chat-messages">
+  <div id="assistant_messages" class="chat-messages" data-assistant-chat-target="messages">
     <% if @messages.empty? %>
-      <div id="assistant_empty_state" class="chat-empty-state">
+      <div id="assistant_empty_state" class="chat-empty-state" data-assistant-chat-target="emptyState">
         <p class="chat-empty-title">Pergunte qualquer coisa sobre seus ônibus em linguagem natural</p>
         <div class="starter-prompts">
           <% [
