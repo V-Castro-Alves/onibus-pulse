@@ -31,7 +31,8 @@ class RoutesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".routes-scroll-area .route-card", 2
     assert_select ".route-id", "0100"
     assert_select ".route-id", "0800"
-    assert_select "button[data-action='click->theme#toggle']"
+    assert_select ".brand-wordmark", "ONIBUS PULSE"
+    assert_select ".pwa-tabbar .pwa-tab", 3
     assert_select ".account-popover .theme-segmented .theme-seg-btn", 3
 
     get root_path(q: "airport")
