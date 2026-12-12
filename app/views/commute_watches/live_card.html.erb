@@ -18,13 +18,16 @@
       <div class="hero-eyebrow">
         <span class="live-dot <%= @result.status == :ok && @matched_eta ? 'is-live' : 'is-idle' %>"></span>
         <span><%= @commute_watch.active_at? ? "Ativo agora" : (@commute_watch.active? ? "Próximo trajeto" : "Trajeto pausado") %></span>
+        <% if @result.fetched_at.present? %>
+          <span class="hero-updated tabular">&middot; <%= @result.fetched_at.in_time_zone(@time_zone).strftime("%H:%M") %></span>
+        <% end %>
       </div>
       <span class="line-badge line-badge--hero">Linha <%= @commute_watch.route_id %></span>
     </div>
 
     <div class="hero-body">
       <div class="hero-info">
-        <h3 class="hero-label pinned-label"><%= @commute_watch.label %></h3>
+        <h1 class="hero-label pinned-label"><%= @commute_watch.label %></h1>
         <p class="hero-stop"><%= @commute_watch.stop_name.presence || "Ponto #{@commute_watch.stop_id}" %></p>
       </div>
 
@@ -54,21 +57,33 @@
       </div>
     <% end %>
 
-    <div class="hero-footer">
-      <% if @result.status == :ok && @matched_eta %>
-        <span class="hero-meta tabular">
-          Ônibus #<%= @matched_eta.vehicle_prefix %> &middot; Previsão <%= @matched_eta.eta_time %>
-        </span>
-        <span class="status-pill <%= eta_state %>">
-          <%= @matched_eta.delay_seconds > 60 ? "+#{@matched_eta.delay_seconds / 60} min de atraso" : "No horário" %>
-        </span>
-      <% elsif @result.status == :unavailable %>
-        <span class="hero-meta">Dados ao vivo indisponíveis &middot; Horário <%= @commute_watch.target_time %></span>
-        <span class="status-pill muted">Offline</span>
-      <% else %>
-        <span class="hero-meta">Horário <%= @commute_watch.target_time %> &middot; <%= @commute_watch.days_summary %> &middot; Alerta <%= @commute_watch.notify_before_minutes %> min antes</span>
-        <span class="status-pill muted">Sem ônibus ao vivo</span>
-      <% end %>
-    </div>
+    <% if @result.status == :ok && @matched_eta %>
+      <div class="hero-spec-grid">
+        <div class="hero-spec">
+          <span class="hero-spec-label">Chegada</span>
+          <span class="hero-spec-value tabular"><%= @matched_eta.eta_time.to_s.first(5) %></span>
+        </div>
+        <div class="hero-spec">
+          <span class="hero-spec-label">Veículo</span>
+          <span class="hero-spec-value tabular">#<%= @matched_eta.vehicle_prefix %></span>
+        </div>
+        <div class="hero-spec hero-spec--status">
+          <span class="hero-spec-label">Status</span>
+          <span class="status-pill <%= eta_state %>">
+            <%= @matched_eta.delay_seconds > 60 ? "+#{@matched_eta.delay_seconds / 60} min" : "No horário" %>
+          </span>
+        </div>
+      </div>
+    <% else %>
+      <div class="hero-footer">
+        <% if @result.status == :unavailable %>
+          <span class="hero-meta">Dados ao vivo indisponíveis &middot; Horário <%= @commute_watch.target_time %></span>
+          <span class="status-pill muted">Offline</span>
+        <% else %>
+          <span class="hero-meta">Horário <%= @commute_watch.target_time %> &middot; <%= @commute_watch.days_summary %> &middot; Alerta <%= @commute_watch.notify_before_minutes %> min antes</span>
+          <span class="status-pill muted">Sem ônibus ao vivo</span>
+        <% end %>
+      </div>
+    <% end %>
   <% end %>
 <% end %>

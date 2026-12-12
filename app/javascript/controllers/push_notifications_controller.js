@@ -1,18 +1,20 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["status", "statusBadge", "enableButton", "disableButton", "testButton"]
+  static targets = ["status", "statusBadge", "enableButton", "disableButton", "testButton", "promptBanner"]
 
   async connect() {
     this.vapidPublicKey = document.querySelector("meta[name='vapid-public-key']")?.content
 
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
       this.setStatus("Notificações push não são suportadas neste navegador.")
+      this.togglePromptBanner(false)
       return
     }
 
     if (!this.vapidPublicKey) {
-      this.setStatus("Chaves de notificação ainda não configuradas (execute bin/rails web_push:generate_keys).")
+      this.setStatus("Alertas push estão temporariamente indisponíveis.")
+      this.togglePromptBanner(false)
       return
     }
 
@@ -21,15 +23,22 @@ export default class extends Controller {
       const existing = await this.registration.pushManager.getSubscription()
       this.updateButtons(Boolean(existing))
     } catch (error) {
-      this.setStatus(`Não foi possível inicializar as notificações push: ${error.message}`)
+      this.setStatus(`Não foi possível inicializar os alertas push: ${error.message}`)
+      this.togglePromptBanner(false)
     }
   }
 
   async enable() {
     if (!this.registration || !this.vapidPublicKey) return
 
+    this.setBusy(true)
     try {
       const permission = await Notification.requestPermission()
+      if (permission === "denied") {
+        this.setStatus("As notificações estão bloqueadas no navegador. Libere a permissão nas configurações do site para receber alertas.")
+        this.togglePromptBanner(false)
+        return
+      }
       if (permission !== "granted") {
         this.setStatus("A permissão para notificações não foi concedida.")
         return
@@ -58,12 +67,15 @@ export default class extends Controller {
       this.setStatus("Alertas push ativados neste dispositivo.")
     } catch (error) {
       this.setStatus(`Não foi possível ativar os alertas: ${error.message}`)
+    } finally {
+      this.setBusy(false)
     }
   }
 
   async disable() {
     if (!this.registration) return
 
+    this.setBusy(true)
     try {
       const subscription = await this.registration.pushManager.getSubscription()
       if (subscription) {
@@ -78,10 +90,13 @@ export default class extends Controller {
       this.setStatus("Alertas push desativados neste dispositivo.")
     } catch (error) {
       this.setStatus(`Não foi possível desativar os alertas: ${error.message}`)
+    } finally {
+      this.setBusy(false)
     }
   }
 
   async sendTest() {
+    this.setBusy(true)
     try {
       const response = await fetch("/push_subscriptions/test", {
         method: "POST",
@@ -92,7 +107,16 @@ export default class extends Controller {
       this.setStatus(`Alerta de teste enviado para ${data.delivered} dispositivo(s).`)
     } catch (error) {
       this.setStatus(`Falha no teste: ${error.message}`)
+    } finally {
+      this.setBusy(false)
     }
+  }
+
+  dismissPrompt() {
+    try {
+      window.sessionStorage.setItem("onibus-pulse-push-dismissed", "1")
+    } catch (_) {}
+    this.togglePromptBanner(false)
   }
 
   updateButtons(subscribed) {
@@ -104,11 +128,41 @@ export default class extends Controller {
       this.statusBadgeTarget.classList.toggle("is-active", subscribed)
       this.statusBadgeTarget.classList.toggle("is-off", !subscribed)
     }
-    this.setStatus(
-      subscribed
-        ? "Alertas push estão ativos neste dispositivo."
-        : "Ative as notificações push para ser avisado quando seu ônibus estiver chegando."
-    )
+    const dismissed = this.isPromptDismissed()
+    const denied = typeof Notification !== "undefined" && Notification.permission === "denied"
+    this.togglePromptBanner(!subscribed && !dismissed && !denied)
+
+    if (denied && !subscribed) {
+      this.setStatus("As notificações estão bloqueadas no navegador. Libere a permissão nas configurações do site.")
+    } else {
+      this.setStatus(
+        subscribed
+          ? "Alertas push estão ativos neste dispositivo."
+          : "Ative as notificações push para ser avisado quando seu ônibus estiver chegando."
+      )
+    }
+  }
+
+  setBusy(busy) {
+    [this.hasEnableButtonTarget && this.enableButtonTarget,
+     this.hasDisableButtonTarget && this.disableButtonTarget,
+     this.hasTestButtonTarget && this.testButtonTarget].forEach((btn) => {
+      if (btn) btn.disabled = busy
+    })
+  }
+
+  togglePromptBanner(visible) {
+    if (this.hasPromptBannerTarget) {
+      this.promptBannerTarget.hidden = !visible
+    }
+  }
+
+  isPromptDismissed() {
+    try {
+      return window.sessionStorage.getItem("onibus-pulse-push-dismissed") === "1"
+    } catch (_) {
+      return false
+    }
   }
 
   setStatus(message) {
