@@ -1,22 +1,99 @@
 <% content_for :title, "Linha #{@route_id} — Selecionar Ponto | Onibus Pulse" %>
 <% content_for :back_path, route_path(@route_id) %>
 
+<%
+  stops_map_payload = @stops.map do |stop|
+    {
+      stop_id: stop[:stop_id],
+      stop_name: stop[:stop_name],
+      stop_order: stop[:stop_order],
+      lat: stop[:lat],
+      lon: stop[:lon],
+      eta_url: eta_path(@route_id, @shape_id, stop[:stop_id], stop_name: stop[:stop_name], direction_headsign: params[:direction_headsign])
+    }
+  end
+%>
+
 <%= turbo_frame_tag "explore_pane", class: "explore-pane-frame" do %>
-  <div class="stop-list-screen">
+  <div
+    class="stop-list-screen"
+    data-controller="stops-map"
+    data-stops-map-stops-value="<%= stops_map_payload.to_json %>"
+  >
     <div class="pane-inline-header">
-      <%= link_to route_path(@route_id), class: "pane-back-link", data: { turbo_frame: "explore_pane" } do %>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m15 18-6-6 6-6"/>
-        </svg>
-        <span>Sentidos da Linha <%= @route_id %></span>
-      <% end %>
+      <div class="pane-inline-nav">
+        <%= link_to route_path(@route_id), class: "pane-back-link", data: { turbo_frame: "explore_pane" } do %>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"/>
+          </svg>
+          <span>Sentidos da Linha <%= @route_id %></span>
+        <% end %>
+
+        <% if @stops.any? %>
+          <button
+            type="button"
+            class="map-toggle-btn"
+            data-stops-map-target="toggleButton"
+            data-action="click->stops-map#toggleMap"
+            aria-expanded="true"
+          >
+            Ocultar mapa
+          </button>
+        <% end %>
+      </div>
+
       <div class="screen-header">
-        <h2 class="screen-title">Selecionar Ponto</h2>
+        <div class="pane-title-group">
+          <h2 class="screen-title">Selecionar Ponto</h2>
+          <% if @stops.any? %>
+            <span class="pane-count tabular" data-stops-map-target="stopCount"><%= @stops.size %></span>
+          <% end %>
+        </div>
         <p class="screen-subtitle">
           Linha <%= @route_id %><% if params[:direction_headsign].present? %> &middot; <%= params[:direction_headsign] %><% end %>
         </p>
       </div>
     </div>
+
+    <% if @stops.any? %>
+      <div class="stops-map-wrapper" data-stops-map-target="mapWrapper">
+        <div
+          class="stops-map-canvas"
+          data-stops-map-target="canvas"
+          role="region"
+          aria-label="Mapa de pontos da linha <%= @route_id %>"
+        ></div>
+      </div>
+
+      <div class="stops-filter-bar">
+        <div class="search-container">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input
+            type="search"
+            class="search-input search-input--compact"
+            placeholder="Filtrar ponto por rua ou bairro…"
+            autocomplete="off"
+            aria-label="Filtrar pontos"
+            data-stops-map-target="filterInput"
+            data-action="input->stops-map#filter"
+          >
+          <button
+            type="button"
+            class="search-clear-btn"
+            hidden
+            aria-label="Limpar filtro de pontos"
+            data-stops-map-target="filterClear"
+            data-action="click->stops-map#clearFilter"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    <% end %>
 
     <div class="stops-timeline explore-scroll-body">
       <% if @error.present? %>
@@ -33,7 +110,15 @@
         </div>
       <% else %>
         <% @stops.each do |stop| %>
-          <%= link_to eta_path(@route_id, @shape_id, stop[:stop_id], stop_name: stop[:stop_name], direction_headsign: params[:direction_headsign]), class: "stop-item", data: { turbo_frame: "explore_pane" } do %>
+          <%= link_to eta_path(@route_id, @shape_id, stop[:stop_id], stop_name: stop[:stop_name], direction_headsign: params[:direction_headsign]),
+              class: "stop-item",
+              data: {
+                turbo_frame: "explore_pane",
+                stops_map_target: "stopItem",
+                stop_id: stop[:stop_id],
+                stop_name: stop[:stop_name],
+                action: "mouseenter->stops-map#highlight focus->stops-map#highlight mouseleave->stops-map#clearHighlight"
+              } do %>
             <div class="stop-indicator">
               <div class="timeline-line"></div>
               <span class="stop-dot" aria-hidden="true"></span>
@@ -43,6 +128,10 @@
             </div>
           <% end %>
         <% end %>
+
+        <div class="state-message" hidden data-stops-map-target="emptyFilter">
+          <p>Nenhum ponto encontrado para este filtro.</p>
+        </div>
       <% end %>
     </div>
   </div>

@@ -95,6 +95,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   min-width: 320px;
@@ -1241,6 +1245,13 @@ h1, h2, h3 {
   flex-shrink: 0;
 }
 
+.explore-panel .pane-inline-header .pane-inline-nav {
+  padding: 0;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+}
+
 .explore-panel .screen-title {
   font-size: 1.15rem;
 }
@@ -1335,7 +1346,7 @@ h1, h2, h3 {
 
 .search-input {
   width: 100%;
-  padding: 0.65rem 0.95rem 0.65rem 2.5rem;
+  padding: 0.65rem 2.35rem 0.65rem 2.5rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-hairline);
   background-color: var(--surface-subtle);
@@ -1344,6 +1355,41 @@ h1, h2, h3 {
   font-size: 0.9rem;
   outline: none;
   transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+
+.search-input--compact {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 0.55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: transparent;
+  color: var(--ink-tertiary);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.search-clear-btn:hover {
+  background-color: var(--border-hairline);
+  color: var(--ink-primary);
 }
 
 .search-input::placeholder {
@@ -1552,11 +1598,94 @@ h1, h2, h3 {
   color: var(--ink-tertiary);
 }
 
-/* Stop List Timeline */
+/* Stop List Timeline & Map */
 .stop-list-screen {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+
+.map-toggle-btn {
+  border: 1px solid var(--border-hairline);
+  background-color: var(--surface-subtle);
+  color: var(--ink-secondary);
+  border-radius: 9999px;
+  padding: 0.28rem 0.7rem;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.map-toggle-btn:hover {
+  background-color: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.stops-map-wrapper {
+  padding: 0.75rem 1rem 0;
+  flex-shrink: 0;
+}
+
+.stops-map-canvas {
+  width: 100%;
+  height: 215px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--surface-subtle);
+  overflow: hidden;
+  z-index: 1;
+}
+
+[data-theme="dark"] .stops-map-canvas .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(88%);
+}
+
+[data-theme="dark"] .stops-map-canvas .leaflet-popup-content-wrapper,
+[data-theme="dark"] .stops-map-canvas .leaflet-popup-tip {
+  background-color: var(--surface-elevated);
+  color: var(--ink-primary);
+}
+
+.map-stop-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-family: inherit;
+}
+
+.map-stop-popup-order {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-tertiary);
+}
+
+.map-stop-popup-name {
+  font-size: 0.85rem;
+  line-height: 1.3;
+  color: var(--ink-primary);
+}
+
+.map-stop-popup-cta {
+  display: inline-block;
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent) !important;
+}
+
+.map-stop-popup-cta:hover {
+  text-decoration: underline;
+}
+
+.stops-filter-bar {
+  padding: 0.65rem 1rem 0.65rem;
+  border-bottom: 1px solid var(--border-hairline);
+  flex-shrink: 0;
 }
 
 .stops-timeline {

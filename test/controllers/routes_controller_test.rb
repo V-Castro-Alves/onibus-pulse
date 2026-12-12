@@ -38,6 +38,9 @@ class RoutesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".route-card", 1
     assert_select ".route-id", "0100"
+    assert_select ".routes-list[data-routes-count='1']"
+    assert_select "button[data-search-target='clearButton']"
+    assert_select "span[data-search-target='count']", "1"
   end
 
   test "GET / unifies hero commute without duplication and keeps push alerts in account menu" do
