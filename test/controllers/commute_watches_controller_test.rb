@@ -109,6 +109,14 @@ class CommuteWatchesControllerTest < ActionDispatch::IntegrationTest
           status: 200,
           body: [ { shape_id: "0041-0", trip_status: "LIVE", trip_id: "T1", trip_delay: 0, vehicle_prefix: "2601" } ].to_json
         )
+      stub_request(:get, "https://onibus.info/api/shapestops/0041-0")
+        .to_return(
+          status: 200,
+          body: [
+            { stop_id: "2551", stop_name: "Origem", stop_order: 1, stop_lat: -23.54, stop_lon: -46.62 },
+            { stop_id: "2553", stop_name: "Terminal Norte", stop_order: 2, stop_lat: -23.55, stop_lon: -46.63 }
+          ].to_json
+        )
 
       get live_card_commute_watch_path(watch)
       assert_response :success
@@ -119,6 +127,8 @@ class CommuteWatchesControllerTest < ActionDispatch::IntegrationTest
       assert_select ".hero-spec-grid .hero-spec", 3
       assert_select ".status-pill.on-time", "No horário"
       assert_select ".departure-cue.is-urgent .departure-cue-label", "Saia agora"
+      assert_select ".live-track-panel[data-controller='live-commute-map']"
+      assert_select ".live-track-canvas[data-live-commute-map-target='canvas']"
     end
   end
 

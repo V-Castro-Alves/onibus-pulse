@@ -2101,10 +2101,131 @@ textarea:focus-visible,
   z-index: 1;
 }
 
-[data-theme="dark"] .stops-map-canvas .leaflet-popup-content-wrapper,
-[data-theme="dark"] .stops-map-canvas .leaflet-popup-tip {
+/* MapLibre GL + OpenFreeMap Markers & Popups */
+.ml-stop-marker {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--ink-primary);
+  background-color: var(--surface);
+  cursor: pointer;
+  transition: transform 0.15s, background-color 0.15s, opacity 0.15s;
+}
+
+.ml-stop-marker.is-terminal {
+  width: 15px;
+  height: 15px;
+  background-color: var(--ink-primary);
+  border-color: var(--surface);
+  box-shadow: 0 0 0 2px var(--ink-primary);
+}
+
+.ml-stop-marker.is-highlighted {
+  width: 16px;
+  height: 16px;
+  background-color: var(--live-green);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px var(--live-green-soft);
+  z-index: 10;
+}
+
+.ml-stop-marker.is-dimmed {
+  opacity: 0.25;
+}
+
+.maplibregl-popup-content {
   background-color: var(--surface-elevated);
   color: var(--ink-primary);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-popover);
+  padding: 0.65rem 0.8rem;
+}
+
+.maplibregl-popup-close-button {
+  color: var(--ink-secondary);
+  font-size: 1rem;
+  padding: 0.15rem 0.4rem;
+}
+
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: var(--surface-elevated);
+}
+
+.maplibregl-popup-anchor-top .maplibregl-popup-tip {
+  border-bottom-color: var(--surface-elevated);
+}
+
+/* Pinned-Commute Live Tracking Map */
+.live-track-panel {
+  border-top: 1px solid var(--hero-border);
+  padding: 0.7rem 1.25rem 0.95rem;
+  background-color: var(--hero-bg);
+}
+
+.live-track-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.live-track-status {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.live-track-canvas {
+  width: 100%;
+  height: 175px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.ml-target-marker {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: var(--ink-primary);
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 2px var(--ink-primary);
+}
+
+.ml-bus-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 9999px;
+  background-color: #09090b;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+.ml-bus-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #34d399;
+  animation: pulse 2s infinite;
+}
+
+.ml-bus-marker.is-delayed .ml-bus-dot {
+  background-color: #fbbf24;
+}
+
+.ml-bus-marker.is-severe .ml-bus-dot {
+  background-color: #f87171;
 }
 
 .map-stop-popup {
