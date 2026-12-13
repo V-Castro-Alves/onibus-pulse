@@ -1,0 +1,75 @@
+<% content_for :title, "Linhas de Ônibus | Onibus Pulse" %>
+
+<section class="explore-page" aria-label="Explorar linhas de ônibus" data-controller="search">
+  <div class="explore-page-header">
+    <div class="pane-title-group">
+      <h1 class="screen-title">Linhas de Ônibus</h1>
+      <span class="pane-count tabular" data-search-target="count"><%= @routes.size %></span>
+    </div>
+    <p class="screen-subtitle">Selecione uma linha para ver sentidos, mapa de pontos e previsões ao vivo.</p>
+  </div>
+
+  <div class="explore-panel">
+    <div class="explore-search-bar explore-search-bar--page">
+      <%= form_with url: routes_path, method: :get, class: "search-container", data: { turbo_frame: "routes_list", search_target: "form" } do |f| %>
+        <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <%= f.search_field :q,
+          value: @query,
+          placeholder: "Buscar número da linha ou destino…",
+          class: "search-input",
+          autocomplete: "off",
+          data: { search_target: "input", action: "input->search#submit" } %>
+        <button
+          type="button"
+          class="search-clear-btn"
+          data-search-target="clearButton"
+          data-action="click->search#clear"
+          aria-label="Limpar busca"
+          <%= "hidden" if @query.blank? %>
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      <% end %>
+    </div>
+
+    <div class="routes-scroll-area">
+      <%= turbo_frame_tag "routes_list", data: { search_target: "frame", action: "turbo:frame-load->search#syncCount" } do %>
+        <div class="routes-list" data-routes-count="<%= @routes.size %>">
+          <% if @error.present? %>
+            <div class="state-message error">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+              </svg>
+              <p><%= @error %></p>
+              <%= link_to "Tentar novamente", routes_path(q: @query.presence), class: "retry-button", data: { turbo_frame: "_top" } %>
+            </div>
+          <% elsif @routes.empty? %>
+            <div class="state-message">
+              <% if @query.present? %>
+                <p>Nenhuma linha encontrada para "<%= @query %>"</p>
+              <% else %>
+                <p>Nenhuma linha disponível no momento.</p>
+              <% end %>
+            </div>
+          <% else %>
+            <div class="grouped-list grouped-list--flat">
+              <% @routes.each do |route| %>
+                <%= link_to route_path(route[:route_id]), class: "route-card", data: { turbo_frame: "_top" } do %>
+                  <span class="route-id"><%= route[:route_id] %></span>
+                  <span class="route-name"><%= route[:route_long_name] %></span>
+                  <svg class="route-action" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6"/>
+                  </svg>
+                <% end %>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</section>

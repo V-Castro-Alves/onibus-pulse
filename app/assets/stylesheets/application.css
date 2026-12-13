@@ -584,6 +584,210 @@ textarea:focus-visible,
   color: var(--delay-red);
 }
 
+/* Editorial Home (Direction C — Pure Commutes Focus) */
+.editorial-home {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.editorial-commutes {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.editorial-table-card {
+  background-color: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: visible;
+}
+
+.editorial-section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 1.15rem;
+  background-color: var(--surface-subtle);
+  border-bottom: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.editorial-bar-link {
+  color: var(--ink-primary);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.editorial-bar-link:hover {
+  text-decoration: underline;
+}
+
+.editorial-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.editorial-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem 0.25rem 0;
+  background-color: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  border-left: none;
+  position: relative;
+}
+
+.editorial-row + .editorial-row {
+  border-top: 1px solid var(--border-hairline);
+}
+
+.editorial-row.is-active,
+.editorial-row.is-paused {
+  border-left: none;
+}
+
+.editorial-row.is-paused .editorial-row-main {
+  opacity: 0.58;
+}
+
+.editorial-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.75rem 0.5rem 0.75rem 1.15rem;
+  transition: background-color 0.12s;
+}
+
+.editorial-row-main:hover {
+  background-color: var(--surface-hover);
+}
+
+.editorial-code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  border: 1.5px solid var(--ink-primary);
+  padding: 0.16rem 0.48rem;
+  border-radius: 5px;
+  min-width: 52px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.editorial-row-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.editorial-row-title {
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editorial-row-sub {
+  font-size: 0.76rem;
+  color: var(--ink-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editorial-row-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.editorial-row-time {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.editorial-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.editorial-status-dot.is-active {
+  background-color: var(--live-green);
+}
+
+.editorial-status-dot.is-paused {
+  background-color: var(--ink-tertiary);
+}
+
+.overflow-trigger--sm {
+  width: 34px;
+  height: 34px;
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.editorial-search-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 48px;
+  padding: 0.75rem 1.05rem;
+  background-color: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  color: var(--ink-secondary);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.editorial-search-trigger:hover {
+  background-color: var(--surface-hover);
+  color: var(--ink-primary);
+}
+
+.editorial-search-arrow {
+  margin-left: auto;
+  color: var(--ink-tertiary);
+}
+
+/* Dedicated Lines Explorer Page (/routes) */
+.explore-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.explore-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.explore-search-bar--page {
+  padding: 0.9rem 1rem;
+}
+
 /* Home Dashboard Layout (Mobile stacked, Desktop 2-column viewport-locked) */
 .home-dashboard {
   display: flex;
