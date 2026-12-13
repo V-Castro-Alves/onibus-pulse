@@ -1,5 +1,11 @@
 import { Controller } from "@hotwired/stimulus"
 
+const MAPLIBRE_VERSION = "5.3.0"
+const MAPLIBRE_CSS = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist/maplibre-gl.css`
+const MAPLIBRE_JS = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist/maplibre-gl.js`
+const STYLE_LIGHT = "https://tiles.openfreemap.org/styles/positron"
+const STYLE_DARK = "https://tiles.openfreemap.org/styles/dark"
+
 export default class extends Controller {
   static targets = ["mapWrapper", "canvas", "toggleButton", "filterInput", "filterClear", "stopItem", "stopCount", "emptyFilter"]
   static values = {
@@ -8,16 +14,18 @@ export default class extends Controller {
 
   connect() {
     this.map = null
-    this.tileLayer = null
     this.markersById = new Map()
     this.highlightedStopId = null
     this.mapVisible = true
+    this.activePopup = null
+    this.validStops = []
+    this.currentTheme = this.resolvedTheme()
 
-    this.themeObserver = new MutationObserver(() => this.syncTileLayer())
+    this.themeObserver = new MutationObserver(() => this.handleThemeChange())
     this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] })
 
     if (this.hasCanvasTarget) {
-      this.ensureLeafletLoaded().then(() => this.initMap()).catch(() => this.hideMapControls())
+      this.ensureMapLibreLoaded().then(() => this.initMap()).catch(() => this.hideMapControls())
     }
   }
 
@@ -26,40 +34,43 @@ export default class extends Controller {
       this.themeObserver.disconnect()
       this.themeObserver = null
     }
+    this.clearMarkers()
     if (this.map) {
       this.map.remove()
       this.map = null
     }
-    this.tileLayer = null
-    this.markersById.clear()
   }
 
-  ensureLeafletLoaded() {
-    if (typeof window.L !== "undefined") return Promise.resolve()
+  ensureMapLibreLoaded() {
+    if (typeof window.maplibregl !== "undefined") return Promise.resolve()
 
-    if (!document.querySelector("link[data-leaflet-css]")) {
+    if (!document.querySelector("link[data-maplibre-css]")) {
       const link = document.createElement("link")
       link.rel = "stylesheet"
-      link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      link.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-      link.crossOrigin = ""
-      link.dataset.leafletCss = "true"
+      link.href = MAPLIBRE_CSS
+      link.dataset.maplibreCss = "true"
       document.head.appendChild(link)
     }
 
-    if (window.__leafletLoadingPromise) return window.__leafletLoadingPromise
+    if (window.__maplibreLoadingPromise) return window.__maplibreLoadingPromise
 
-    window.__leafletLoadingPromise = new Promise((resolve, reject) => {
+    window.__maplibreLoadingPromise = new Promise((resolve, reject) => {
       const script = document.createElement("script")
-      script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-      script.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-      script.crossOrigin = ""
+      script.src = MAPLIBRE_JS
       script.onload = () => resolve()
-      script.onerror = () => reject(new Error("Leaflet failed to load"))
+      script.onerror = () => reject(new Error("MapLibre GL failed to load"))
       document.head.appendChild(script)
     })
 
-    return window.__leafletLoadingPromise
+    return window.__maplibreLoadingPromise
+  }
+
+  resolvedTheme() {
+    return document.documentElement.dataset.theme === "dark" ? "dark" : "light"
+  }
+
+  styleUrlFor(theme) {
+    return theme === "dark" ? STYLE_DARK : STYLE_LIGHT
   }
 
   hideMapControls() {
@@ -68,69 +79,116 @@ export default class extends Controller {
   }
 
   initMap() {
-    if (!this.element.isConnected || !this.hasCanvasTarget || typeof window.L === "undefined") return
+    if (!this.element.isConnected || !this.hasCanvasTarget || typeof window.maplibregl === "undefined") return
 
-    const validStops = (this.stopsValue || []).filter((stop) => this.hasValidCoords(stop))
-    if (validStops.length === 0) {
+    this.validStops = (this.stopsValue || []).filter((stop) => this.hasValidCoords(stop))
+    if (this.validStops.length === 0) {
       this.hideMapControls()
       return
     }
 
-    const L = window.L
-    this.map = L.map(this.canvasTarget, {
-      zoomControl: true,
-      scrollWheelZoom: false
+    const maplibregl = window.maplibregl
+    const first = this.validStops[0]
+
+    this.map = new maplibregl.Map({
+      container: this.canvasTarget,
+      style: this.styleUrlFor(this.currentTheme),
+      center: [first.lon, first.lat],
+      zoom: 13,
+      attributionControl: { compact: true }
     })
 
-    this.syncTileLayer()
+    this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right")
+    this.map.scrollZoom.disable()
 
-    const latLngs = validStops.map((stop) => [stop.lat, stop.lon])
-
-    if (latLngs.length > 1) {
-      L.polyline(latLngs, {
-        color: "#09090b",
-        weight: 3.5,
-        opacity: 0.78,
-        lineJoin: "round"
-      }).addTo(this.map)
-    }
-
-    validStops.forEach((stop, index) => {
-      const isTerminal = index === 0 || index === validStops.length - 1
-      const marker = L.circleMarker([stop.lat, stop.lon], this.markerStyle({ isTerminal }))
-        .addTo(this.map)
-
-      marker.bindPopup(this.popupElement(stop), {
-        closeButton: true,
-        maxWidth: 240
-      })
-
-      this.markersById.set(String(stop.stop_id), { marker, stop, isTerminal })
+    this.map.on("load", () => {
+      this.addRouteLayer()
+      this.renderStopMarkers()
+      this.fitStops(this.validStops)
     })
-
-    const bounds = L.latLngBounds(latLngs)
-    this.map.fitBounds(bounds, { padding: [22, 22], maxZoom: 15 })
-
-    // Ensure proper sizing inside Turbo Frame flex containers
-    setTimeout(() => {
-      if (this.map) this.map.invalidateSize()
-    }, 100)
   }
 
-  syncTileLayer() {
-    if (!this.map || typeof window.L === "undefined") return
-    const isDark = document.documentElement.dataset.theme === "dark"
-    const url = isDark
-      ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-      : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+  handleThemeChange() {
+    const nextTheme = this.resolvedTheme()
+    if (!this.map || nextTheme === this.currentTheme) return
 
-    if (this.tileLayer) {
-      this.map.removeLayer(this.tileLayer)
+    this.currentTheme = nextTheme
+    this.map.setStyle(this.styleUrlFor(nextTheme))
+    this.map.once("style.load", () => {
+      this.addRouteLayer()
+    })
+  }
+
+  addRouteLayer() {
+    if (!this.map || this.validStops.length < 2) return
+    const coordinates = this.validStops.map((stop) => [stop.lon, stop.lat])
+
+    if (this.map.getSource("route-line")) {
+      this.map.getSource("route-line").setData({
+        type: "Feature",
+        geometry: { type: "LineString", coordinates }
+      })
+    } else {
+      this.map.addSource("route-line", {
+        type: "geojson",
+        data: {
+          type: "Feature",
+          geometry: { type: "LineString", coordinates }
+        }
+      })
     }
-    this.tileLayer = window.L.tileLayer(url, {
-      attribution: "&copy; OpenStreetMap &copy; CARTO",
-      maxZoom: 19
-    }).addTo(this.map)
+
+    if (!this.map.getLayer("route-line-layer")) {
+      this.map.addLayer({
+        id: "route-line-layer",
+        type: "line",
+        source: "route-line",
+        layout: {
+          "line-join": "round",
+          "line-cap": "round"
+        },
+        paint: {
+          "line-color": this.currentTheme === "dark" ? "#fafafa" : "#09090b",
+          "line-width": 3.5,
+          "line-opacity": 0.78
+        }
+      })
+    }
+  }
+
+  renderStopMarkers() {
+    this.clearMarkers()
+    const maplibregl = window.maplibregl
+
+    this.validStops.forEach((stop, index) => {
+      const isTerminal = index === 0 || index === this.validStops.length - 1
+      const dot = document.createElement("button")
+      dot.type = "button"
+      dot.className = `ml-stop-marker${isTerminal ? " is-terminal" : ""}`
+      dot.setAttribute("aria-label", `Ponto ${stop.stop_order}: ${stop.stop_name}`)
+
+      const popup = new maplibregl.Popup({ offset: 12, maxWidth: "240px" })
+        .setDOMContent(this.popupElement(stop))
+
+      const marker = new maplibregl.Marker({ element: dot })
+        .setLngLat([stop.lon, stop.lat])
+        .setPopup(popup)
+        .addTo(this.map)
+
+      this.markersById.set(String(stop.stop_id), { marker, dot, stop, isTerminal })
+    })
+  }
+
+  clearMarkers() {
+    this.markersById.forEach(({ marker }) => marker.remove())
+    this.markersById.clear()
+  }
+
+  fitStops(stops) {
+    if (!this.map || stops.length === 0 || typeof window.maplibregl === "undefined") return
+    const bounds = new window.maplibregl.LngLatBounds()
+    stops.forEach((stop) => bounds.extend([stop.lon, stop.lat]))
+    this.map.fitBounds(bounds, { padding: 28, maxZoom: 15, duration: 300 })
   }
 
   toggleMap() {
@@ -144,7 +202,7 @@ export default class extends Controller {
     }
 
     if (this.mapVisible && this.map) {
-      setTimeout(() => this.map.invalidateSize(), 60)
+      setTimeout(() => this.map.resize(), 60)
     }
   }
 
@@ -158,8 +216,7 @@ export default class extends Controller {
     if (!entry) return
 
     this.highlightedStopId = String(stopId)
-    entry.marker.setStyle(this.markerStyle({ isTerminal: entry.isTerminal, highlighted: true }))
-    entry.marker.bringToFront()
+    entry.dot.classList.add("is-highlighted")
   }
 
   clearHighlight() {
@@ -170,7 +227,7 @@ export default class extends Controller {
     if (!this.highlightedStopId) return
     const prev = this.markersById.get(this.highlightedStopId)
     if (prev) {
-      prev.marker.setStyle(this.markerStyle({ isTerminal: prev.isTerminal }))
+      prev.dot.classList.remove("is-highlighted")
     }
     this.highlightedStopId = null
   }
@@ -185,7 +242,7 @@ export default class extends Controller {
     }
 
     let visibleCount = 0
-    const visibleCoords = []
+    const visibleStops = []
 
     this.stopItemTargets.forEach((item) => {
       const name = this.normalizeText(item.dataset.stopName || "")
@@ -195,11 +252,8 @@ export default class extends Controller {
       const stopId = String(item.dataset.stopId || "")
       const entry = this.markersById.get(stopId)
       if (entry) {
-        entry.marker.setStyle(this.markerStyle({
-          isTerminal: entry.isTerminal,
-          dimmed: !matches
-        }))
-        if (matches) visibleCoords.push([entry.stop.lat, entry.stop.lon])
+        entry.dot.classList.toggle("is-dimmed", !matches)
+        if (matches) visibleStops.push(entry.stop)
       }
 
       if (matches) visibleCount += 1
@@ -212,9 +266,8 @@ export default class extends Controller {
       this.emptyFilterTarget.hidden = visibleCount > 0
     }
 
-    if (this.map && this.mapVisible && visibleCoords.length > 0 && typeof window.L !== "undefined") {
-      const bounds = window.L.latLngBounds(visibleCoords)
-      this.map.fitBounds(bounds, { padding: [24, 24], maxZoom: 15 })
+    if (this.map && this.mapVisible && visibleStops.length > 0) {
+      this.fitStops(visibleStops)
     }
   }
 
@@ -223,37 +276,6 @@ export default class extends Controller {
     this.filterInputTarget.value = ""
     this.filter()
     this.filterInputTarget.focus()
-  }
-
-  markerStyle({ isTerminal = false, highlighted = false, dimmed = false } = {}) {
-    if (highlighted) {
-      return {
-        radius: 8,
-        fillColor: "#16a34a",
-        color: "#ffffff",
-        weight: 2.5,
-        opacity: 1,
-        fillOpacity: 1
-      }
-    }
-    if (dimmed) {
-      return {
-        radius: 4,
-        fillColor: "#94a3b8",
-        color: "#ffffff",
-        weight: 1,
-        opacity: 0.35,
-        fillOpacity: 0.25
-      }
-    }
-    return {
-      radius: isTerminal ? 7 : 5,
-      fillColor: isTerminal ? "#2563eb" : "#ffffff",
-      color: "#2563eb",
-      weight: isTerminal ? 2.5 : 2,
-      opacity: 1,
-      fillOpacity: 1
-    }
   }
 
   popupElement(stop) {
@@ -271,7 +293,7 @@ export default class extends Controller {
     const link = document.createElement("a")
     link.className = "map-stop-popup-cta"
     link.href = stop.eta_url
-    link.dataset.turboFrame = "explore_pane"
+    link.dataset.turboFrame = "_top"
     link.textContent = "Ver previsões ao vivo →"
 
     container.append(order, title, link)

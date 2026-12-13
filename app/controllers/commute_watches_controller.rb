@@ -66,6 +66,7 @@ class CommuteWatchesController < ApplicationController
     )
     @matched_eta = @commute_watch.matching_eta(@result.etas) || @result.etas.first
     @time_zone = ActiveSupport::TimeZone[Rails.configuration.x.transit_time_zone] || ActiveSupport::TimeZone["UTC"]
+    @live_tracking_payload = build_live_tracking_payload
   end
 
   private
@@ -101,5 +102,32 @@ class CommuteWatchesController < ApplicationController
     return "Linha #{route_id} — #{stop_name}".truncate(80) if stop_name.present?
 
     "Linha #{route_id}"
+  end
+
+  def build_live_tracking_payload
+    stops = transit_service.shape_stops(@commute_watch.shape_id).select do |stop|
+      stop[:lat].is_a?(Numeric) && stop[:lon].is_a?(Numeric) && (stop[:lat] != 0 || stop[:lon] != 0)
+    end
+    return nil if stops.empty?
+
+    bus = if @result.status == :ok && @matched_eta
+      severity = @matched_eta.delay_seconds >= 300 ? "severe" : (@matched_eta.delay_seconds > 60 ? "delayed" : "on-time")
+      {
+        vehicle_prefix: @matched_eta.vehicle_prefix,
+        remaining_minutes: @matched_eta.remaining_minutes,
+        eta_time: @matched_eta.eta_time.to_s.first(5),
+        status: @matched_eta.status,
+        severity: severity
+      }
+    end
+
+    {
+      route_id: @commute_watch.route_id,
+      target_stop_id: @commute_watch.stop_id.to_s,
+      stops: stops,
+      bus: bus
+    }
+  rescue OnibusPulse::UpstreamError
+    nil
   end
 end

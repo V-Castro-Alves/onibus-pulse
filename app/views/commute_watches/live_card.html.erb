@@ -86,4 +86,35 @@
       </div>
     <% end %>
   <% end %>
+
+  <% if @live_tracking_payload.present? %>
+    <div
+      class="live-track-panel"
+      data-controller="live-commute-map"
+      data-live-commute-map-payload-value="<%= @live_tracking_payload.to_json %>"
+    >
+      <div class="live-track-header">
+        <span class="live-track-status" data-live-commute-map-target="statusText">
+          Trajeto da Linha <%= @commute_watch.route_id %>
+        </span>
+        <button
+          type="button"
+          class="map-toggle-btn"
+          data-live-commute-map-target="toggleButton"
+          data-action="click->live-commute-map#toggle"
+          aria-expanded="true"
+        >
+          Ocultar mapa
+        </button>
+      </div>
+      <div class="live-track-wrapper" data-live-commute-map-target="wrapper">
+        <div
+          class="live-track-canvas"
+          data-live-commute-map-target="canvas"
+          role="region"
+          aria-label="Mapa de rastreamento ao vivo da linha <%= @commute_watch.route_id %>"
+        ></div>
+      </div>
+    </div>
+  <% end %>
 <% end %>
