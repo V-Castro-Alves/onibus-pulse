@@ -58,10 +58,12 @@
             <% end %>
           </div>
 
-          <% transit_tab_active = %w[routes shapes etas commute_watches].include?(controller_name) %>
+          <% commutes_tab_active = (controller_name == "routes" && action_name == "index") || controller_name == "commute_watches" %>
+          <% lines_tab_active = (controller_name == "routes" && %w[explore show].include?(action_name)) || %w[shapes etas].include?(controller_name) %>
           <% assistant_tab_active = controller_name == "assistant" %>
           <nav class="segmented-nav" aria-label="Navegação principal">
-            <%= link_to "Trajetos", root_path, class: "seg-item #{transit_tab_active ? 'is-active' : ''}", aria: { current: (transit_tab_active ? "page" : nil) } %>
+            <%= link_to "Trajetos", root_path, class: "seg-item #{commutes_tab_active ? 'is-active' : ''}", aria: { current: (commutes_tab_active ? "page" : nil) } %>
+            <%= link_to "Linhas", routes_path, class: "seg-item #{lines_tab_active ? 'is-active' : ''}", aria: { current: (lines_tab_active ? "page" : nil) } %>
             <%= link_to "Assistente IA", assistant_path, class: "seg-item #{assistant_tab_active ? 'is-active' : ''}", aria: { current: (assistant_tab_active ? "page" : nil) } %>
           </nav>
 
@@ -170,8 +172,6 @@
       </main>
 
       <nav class="pwa-tabbar" aria-label="Navegação inferior">
-        <% commutes_tab_active = controller_name == "routes" && action_name == "index" %>
-        <% lines_tab_active = (controller_name == "routes" && action_name == "show") || %w[shapes etas].include?(controller_name) %>
         <%= link_to root_path, class: "pwa-tab #{commutes_tab_active ? 'is-active' : ''}", aria: { current: (commutes_tab_active ? "page" : nil) } do %>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
@@ -179,7 +179,7 @@
           <span>Trajetos</span>
         <% end %>
 
-        <%= link_to root_path(anchor: "explorar-linhas"), class: "pwa-tab #{lines_tab_active ? 'is-active' : ''}", aria: { current: (lines_tab_active ? "page" : nil) } do %>
+        <%= link_to routes_path, class: "pwa-tab #{lines_tab_active ? 'is-active' : ''}", aria: { current: (lines_tab_active ? "page" : nil) } do %>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
           </svg>

@@ -1,18 +1,22 @@
 class RoutesController < ApplicationController
   def index
+    if params[:q].present?
+      return redirect_to routes_path(q: params[:q])
+    end
+
+    @commute_watches = authenticated? ? current_user.commute_watches.ordered : []
+    @hero_watch = select_hero_watch(@commute_watches, selected_id: params[:watch_id])
+    @other_watches = @commute_watches.reject { |watch| watch == @hero_watch }
+  end
+
+  def explore
     @query = params[:q].to_s
 
     respond_to do |format|
       format.html do
-        @commute_watches = authenticated? ? current_user.commute_watches.ordered : []
-        @hero_watch = select_hero_watch(@commute_watches, selected_id: params[:watch_id])
-        @other_watches = @commute_watches.reject { |watch| watch == @hero_watch }
         @routes = transit_service.flat_routes(query: @query)
         @error = nil
       rescue OnibusPulse::UpstreamError
-        @commute_watches ||= authenticated? ? current_user.commute_watches.ordered : []
-        @hero_watch ||= select_hero_watch(@commute_watches, selected_id: params[:watch_id])
-        @other_watches ||= @commute_watches.reject { |watch| watch == @hero_watch }
         @routes = []
         @error = "Não foi possível carregar as linhas de ônibus agora. Tente novamente."
       end

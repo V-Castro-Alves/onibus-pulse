@@ -21,27 +21,38 @@ class RoutesControllerTest < ActionDispatch::IntegrationTest
     ]
   end
 
-  test "GET / renders HTML route list and supports search filtering" do
-    stub_request(:get, "https://onibus.info/api/routes/group")
-      .to_return(status: 200, body: @grouped_payload.to_json)
-
+  test "GET / renders focused editorial home without dumping full route directory" do
     get root_path
     assert_response :success
-    assert_select ".home-dashboard"
-    assert_select ".routes-scroll-area .route-card", 2
-    assert_select ".route-id", "0100"
-    assert_select ".route-id", "0800"
+    assert_select ".editorial-home"
     assert_select ".brand-wordmark", "ONIBUS PULSE"
     assert_select ".pwa-tabbar .pwa-tab", 3
     assert_select ".account-popover .theme-segmented .theme-seg-btn", 3
+    assert_select ".editorial-search-trigger[href='/routes']"
+    assert_select ".route-card", 0
+  end
 
-    get root_path(q: "airport")
+  test "GET /routes renders dedicated lines explorer and supports search filtering" do
+    stub_request(:get, "https://onibus.info/api/routes/group")
+      .to_return(status: 200, body: @grouped_payload.to_json)
+
+    get routes_path
+    assert_response :success
+    assert_select ".explore-page"
+    assert_select ".routes-scroll-area .route-card", 2
+    assert_select ".route-id", "0100"
+    assert_select ".route-id", "0800"
+
+    get routes_path(q: "airport")
     assert_response :success
     assert_select ".route-card", 1
     assert_select ".route-id", "0100"
     assert_select ".routes-list[data-routes-count='1']"
     assert_select "button[data-search-target='clearButton']"
     assert_select "span[data-search-target='count']", "1"
+
+    get root_path(q: "airport")
+    assert_redirected_to routes_path(q: "airport")
   end
 
   test "GET / unifies hero commute without duplication and keeps push alerts in account menu" do
@@ -66,14 +77,11 @@ class RoutesControllerTest < ActionDispatch::IntegrationTest
       active: true
     )
 
-    stub_request(:get, "https://onibus.info/api/routes/group")
-      .to_return(status: 200, body: @grouped_payload.to_json)
-
     get root_path
     assert_response :success
-    # Hero watch appears once in spotlight, second watch appears once in secondary list
+    # Hero watch appears once in spotlight, second watch appears once in ruled table
     assert_select ".hero-spotlight .hero-label", "Morning College"
-    assert_select ".commutes-scroll .pinned-card", 1
+    assert_select ".commutes-scroll .editorial-row", 1
     assert_select ".commutes-scroll .pinned-label", "Evening Return"
     # Push alerts live in account settings popover; inline prompt starts hidden until JS checks subscription
     assert_select ".push-banner", 0
@@ -83,8 +91,8 @@ class RoutesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".hero-spotlight details.overflow-menu", 1
     # Auto-refresh polling wired to hero spotlight
     assert_select ".hero-spotlight[data-controller='eta-poll']"
-    # Right pane supports inline Turbo Frame drill-down
-    assert_select "turbo-frame#explore_pane"
+    # Full route list is moved to /routes instead of cluttering Home
+    assert_select ".route-card", 0
 
     # Switching spotlight via watch_id swaps the featured commute in commutes_panel
     evening = user.commute_watches.find_by!(label: "Evening Return")
@@ -94,11 +102,11 @@ class RoutesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".commutes-scroll .pinned-label", "Morning College"
   end
 
-  test "GET / renders graceful error when upstream is unavailable" do
+  test "GET /routes renders graceful error when upstream is unavailable" do
     stub_request(:get, "https://onibus.info/api/routes/group")
       .to_return(status: 503, body: "Down")
 
-    get root_path
+    get routes_path
     assert_response :success
     assert_select ".state-message.error"
   end
