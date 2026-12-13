@@ -8,24 +8,41 @@ export default class extends Controller {
   }
 
   connect() {
-    this.handleFrameLoad = () => {
+    this.handleFrameDone = () => {
       if (this.hasButtonTarget) {
         this.buttonTarget.classList.remove("spinning")
         this.buttonTarget.disabled = false
       }
     }
 
-    if (this.hasFrameTarget) {
-      this.frameTarget.addEventListener("turbo:frame-load", this.handleFrameLoad)
+    this.handleVisibilityChange = () => {
+      if (document.hidden) {
+        this.stopPolling()
+      } else {
+        this.refresh()
+        this.startPolling()
+      }
     }
 
-    this.startPolling()
+    if (this.hasFrameTarget) {
+      this.frameTarget.addEventListener("turbo:frame-load", this.handleFrameDone)
+      this.frameTarget.addEventListener("turbo:fetch-request-error", this.handleFrameDone)
+      this.frameTarget.addEventListener("turbo:frame-missing", this.handleFrameDone)
+    }
+
+    document.addEventListener("visibilitychange", this.handleVisibilityChange)
+    if (!document.hidden) {
+      this.startPolling()
+    }
   }
 
   disconnect() {
     this.stopPolling()
-    if (this.hasFrameTarget && this.handleFrameLoad) {
-      this.frameTarget.removeEventListener("turbo:frame-load", this.handleFrameLoad)
+    document.removeEventListener("visibilitychange", this.handleVisibilityChange)
+    if (this.hasFrameTarget && this.handleFrameDone) {
+      this.frameTarget.removeEventListener("turbo:frame-load", this.handleFrameDone)
+      this.frameTarget.removeEventListener("turbo:fetch-request-error", this.handleFrameDone)
+      this.frameTarget.removeEventListener("turbo:frame-missing", this.handleFrameDone)
     }
   }
 

@@ -115,6 +115,8 @@ class CommuteWatchesControllerTest < ActionDispatch::IntegrationTest
       assert_select "turbo-frame#hero_watch"
       assert_select ".hero-label", "Going to College"
       assert_select ".hero-number", "5"
+      assert_select ".hero-updated", /07:25/
+      assert_select ".hero-spec-grid .hero-spec", 3
       assert_select ".status-pill.on-time", "No horário"
       assert_select ".departure-cue.is-urgent .departure-cue-label", "Saia agora"
     end

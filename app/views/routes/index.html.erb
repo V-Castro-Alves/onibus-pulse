@@ -19,6 +19,24 @@
 
     <%= turbo_frame_tag "commutes_panel", class: "commutes-body" do %>
       <% if authenticated? %>
+        <% if @commute_watches.present? %>
+          <div
+            class="push-prompt-card"
+            data-controller="push-notifications"
+            data-push-notifications-target="promptBanner"
+            hidden
+          >
+            <div class="push-prompt-copy">
+              <strong>Ative alertas no celular</strong>
+              <span>Receba um aviso automático antes do seu ônibus passar.</span>
+            </div>
+            <div class="push-prompt-actions">
+              <button type="button" class="push-btn primary" data-push-notifications-target="enableButton" data-action="click->push-notifications#enable">Ativar</button>
+              <button type="button" class="push-prompt-dismiss" data-action="click->push-notifications#dismissPrompt" aria-label="Dispensar aviso">&times;</button>
+            </div>
+          </div>
+        <% end %>
+
         <% if @hero_watch.present? %>
           <div
             class="pinned-card hero-spotlight"
@@ -53,7 +71,7 @@
 
             <div class="hero-spotlight-actions">
               <div class="spotlight-actions-left">
-                <%= link_to "Ver horários", eta_path(@hero_watch.route_id, @hero_watch.shape_id, @hero_watch.stop_id, stop_name: @hero_watch.stop_name, direction_headsign: @hero_watch.direction_headsign), class: "spotlight-action spotlight-action--primary", data: { turbo_frame: "_top" } %>
+                <%= link_to "Ver horários", eta_path(@hero_watch.route_id, @hero_watch.shape_id, @hero_watch.stop_id, stop_name: @hero_watch.stop_name, direction_headsign: @hero_watch.direction_headsign, return_to: root_path), class: "spotlight-action spotlight-action--primary", data: { turbo_frame: "_top" } %>
                 <button
                   type="button"
                   class="spotlight-refresh-btn"
@@ -67,11 +85,18 @@
                   </svg>
                 </button>
               </div>
-              <div class="spotlight-actions-right">
-                <%= button_to(@hero_watch.active? ? "Pausar" : "Retomar", toggle_commute_watch_path(@hero_watch), method: :patch, class: "spotlight-action", form: { data: { turbo_frame: "_top" } }) %>
-                <%= link_to "Editar", edit_commute_watch_path(@hero_watch), class: "spotlight-action", data: { turbo_frame: "_top" } %>
-                <%= button_to "Remover", commute_watch_path(@hero_watch), method: :delete, class: "spotlight-action spotlight-action--danger", form: { data: { turbo_frame: "_top" } }, data: { turbo_confirm: "Remover \"#{@hero_watch.label}\"?" } %>
-              </div>
+              <details class="overflow-menu">
+                <summary class="overflow-trigger" aria-label="Mais ações do trajeto">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>
+                  </svg>
+                </summary>
+                <div class="overflow-dropdown">
+                  <%= button_to(@hero_watch.active? ? "Pausar monitoramento" : "Retomar monitoramento", toggle_commute_watch_path(@hero_watch), method: :patch, class: "overflow-item", form: { data: { turbo_frame: "_top" } }) %>
+                  <%= link_to "Editar trajeto", edit_commute_watch_path(@hero_watch), class: "overflow-item", data: { turbo_frame: "_top" } %>
+                  <%= button_to "Remover trajeto", commute_watch_path(@hero_watch), method: :delete, class: "overflow-item is-danger", form: { data: { turbo_frame: "_top" } }, data: { turbo_confirm: "Remover \"#{@hero_watch.label}\"?" } %>
+                </div>
+              </details>
             </div>
           </div>
         <% end %>

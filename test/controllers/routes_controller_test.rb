@@ -75,9 +75,12 @@ class RoutesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".hero-spotlight .hero-label", "Morning College"
     assert_select ".commutes-scroll .pinned-card", 1
     assert_select ".commutes-scroll .pinned-label", "Evening Return"
-    # Push alerts live in account settings popover, not in main home content
+    # Push alerts live in account settings popover; inline prompt starts hidden until JS checks subscription
     assert_select ".push-banner", 0
+    assert_select ".push-prompt-card[hidden]", 1
     assert_select ".account-popover [data-controller='push-notifications']", 1
+    # Hero overflow menu holds edit/pause/remove cleanly
+    assert_select ".hero-spotlight details.overflow-menu", 1
     # Auto-refresh polling wired to hero spotlight
     assert_select ".hero-spotlight[data-controller='eta-poll']"
     # Right pane supports inline Turbo Frame drill-down
