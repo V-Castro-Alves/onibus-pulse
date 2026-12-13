@@ -227,7 +227,7 @@
               <% else %>
                 <div class="grouped-list grouped-list--flat">
                   <% @routes.each do |route| %>
-                    <%= link_to route_path(route[:route_id]), class: "route-card", data: { turbo_frame: "explore_pane" } do %>
+                    <%= link_to route_path(route[:route_id]), class: "route-card", data: { turbo_frame: "explore_pane", turbo_action: "advance" } do %>
                       <span class="route-id"><%= route[:route_id] %></span>
                       <span class="route-name"><%= route[:route_long_name] %></span>
                       <svg class="route-action" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

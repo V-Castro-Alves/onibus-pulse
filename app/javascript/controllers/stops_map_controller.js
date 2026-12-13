@@ -8,38 +8,71 @@ export default class extends Controller {
 
   connect() {
     this.map = null
+    this.tileLayer = null
     this.markersById = new Map()
     this.highlightedStopId = null
     this.mapVisible = true
 
+    this.themeObserver = new MutationObserver(() => this.syncTileLayer())
+    this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] })
+
     if (this.hasCanvasTarget) {
-      this.initMapWhenReady()
+      this.ensureLeafletLoaded().then(() => this.initMap()).catch(() => this.hideMapControls())
     }
   }
 
   disconnect() {
-    if (this.retryTimer) clearTimeout(this.retryTimer)
+    if (this.themeObserver) {
+      this.themeObserver.disconnect()
+      this.themeObserver = null
+    }
     if (this.map) {
       this.map.remove()
       this.map = null
     }
+    this.tileLayer = null
     this.markersById.clear()
   }
 
-  initMapWhenReady(attempts = 0) {
-    if (typeof window.L !== "undefined") {
-      this.initMap()
-    } else if (attempts < 25) {
-      this.retryTimer = setTimeout(() => this.initMapWhenReady(attempts + 1), 150)
-    } else if (this.hasMapWrapperTarget) {
-      this.mapWrapperTarget.hidden = true
+  ensureLeafletLoaded() {
+    if (typeof window.L !== "undefined") return Promise.resolve()
+
+    if (!document.querySelector("link[data-leaflet-css]")) {
+      const link = document.createElement("link")
+      link.rel = "stylesheet"
+      link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      link.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      link.crossOrigin = ""
+      link.dataset.leafletCss = "true"
+      document.head.appendChild(link)
     }
+
+    if (window.__leafletLoadingPromise) return window.__leafletLoadingPromise
+
+    window.__leafletLoadingPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script")
+      script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      script.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      script.crossOrigin = ""
+      script.onload = () => resolve()
+      script.onerror = () => reject(new Error("Leaflet failed to load"))
+      document.head.appendChild(script)
+    })
+
+    return window.__leafletLoadingPromise
+  }
+
+  hideMapControls() {
+    if (this.hasMapWrapperTarget) this.mapWrapperTarget.hidden = true
+    if (this.hasToggleButtonTarget) this.toggleButtonTarget.hidden = true
   }
 
   initMap() {
+    if (!this.element.isConnected || !this.hasCanvasTarget || typeof window.L === "undefined") return
+
     const validStops = (this.stopsValue || []).filter((stop) => this.hasValidCoords(stop))
     if (validStops.length === 0) {
-      if (this.hasMapWrapperTarget) this.mapWrapperTarget.hidden = true
+      this.hideMapControls()
       return
     }
 
@@ -49,18 +82,15 @@ export default class extends Controller {
       scrollWheelZoom: false
     })
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap",
-      maxZoom: 19
-    }).addTo(this.map)
+    this.syncTileLayer()
 
     const latLngs = validStops.map((stop) => [stop.lat, stop.lon])
 
     if (latLngs.length > 1) {
       L.polyline(latLngs, {
-        color: "#2563eb",
+        color: "#09090b",
         weight: 3.5,
-        opacity: 0.72,
+        opacity: 0.78,
         lineJoin: "round"
       }).addTo(this.map)
     }
@@ -85,6 +115,22 @@ export default class extends Controller {
     setTimeout(() => {
       if (this.map) this.map.invalidateSize()
     }, 100)
+  }
+
+  syncTileLayer() {
+    if (!this.map || typeof window.L === "undefined") return
+    const isDark = document.documentElement.dataset.theme === "dark"
+    const url = isDark
+      ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+      : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+
+    if (this.tileLayer) {
+      this.map.removeLayer(this.tileLayer)
+    }
+    this.tileLayer = window.L.tileLayer(url, {
+      attribution: "&copy; OpenStreetMap &copy; CARTO",
+      maxZoom: 19
+    }).addTo(this.map)
   }
 
   toggleMap() {

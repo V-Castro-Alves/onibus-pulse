@@ -5,6 +5,8 @@ class EtasController < ApplicationController
     @stop_id = params[:stop_id]
     @stop_name = params[:stop_name].presence
     @direction_headsign = params[:direction_headsign].presence
+    @back_path = safe_return_path(params[:return_to]) ||
+      route_shape_path(@route_id, @shape_id, direction_headsign: @direction_headsign)
     @pinned_watches = if authenticated?
       current_user.commute_watches.where(route_id: @route_id, shape_id: @shape_id, stop_id: @stop_id).ordered
     else
@@ -24,6 +26,14 @@ class EtasController < ApplicationController
   end
 
   private
+
+  def safe_return_path(raw_path)
+    path = raw_path.to_s
+    return nil if path.blank?
+    return nil unless path.start_with?("/") && !path.start_with?("//")
+
+    path
+  end
 
   def render_json_result
     case @result.status
