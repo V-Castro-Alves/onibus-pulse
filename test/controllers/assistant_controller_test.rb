@@ -8,11 +8,21 @@ class AssistantControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(@user)
   end
 
-  test "GET /assistant renders chat interface" do
+  test "GET /assistant renders chat interface with markdown formatting and clean copy" do
+    @user.assistant_messages.create!(
+      role: "assistant",
+      content: "**Linha 0041** (`#4108`)\n\n- Chega em 4 min\n- No horário"
+    )
+
     get assistant_path
     assert_response :success
-    assert_select ".screen-title", "Assistente IA de Transporte"
+    assert_select ".assistant-screen[data-controller='assistant-chat']"
+    assert_select "h1.screen-title", "Assistente IA de Transporte"
     assert_select "#assistant_form"
+    assert_select ".chat-bubble.assistant strong", "Linha 0041"
+    assert_select ".chat-bubble.assistant code.chat-inline-code", "#4108"
+    assert_select ".chat-bubble.assistant ul.chat-list li", 2
+    assert_not_includes response.body, "OPENAI_API_KEY"
   end
 
   test "POST /assistant returns 422 on blank prompt" do

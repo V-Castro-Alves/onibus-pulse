@@ -1,6 +1,6 @@
 <%= form_with url: assistant_path, method: :post, id: "assistant_form", class: "chat-form" do |f| %>
   <%= f.text_field :prompt,
-    placeholder: configured ? "Pergunte sobre linhas, pontos, previsões ou fixe um trajeto..." : "Configure uma chave de API de LLM para começar...",
+    placeholder: configured ? "Pergunte sobre linhas, pontos, previsões ou fixe um trajeto..." : "Assistente indisponível no momento...",
     class: "chat-input",
     autocomplete: "off",
     required: true,
