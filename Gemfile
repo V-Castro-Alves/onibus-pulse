@@ -70,6 +70,6 @@ group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
   gem "selenium-webdriver"
-  gem "webmock", "~> 4.1"
+  gem "webmock", "~> 4.4"
   gem "simplecov", require: false
 end
