@@ -18,7 +18,7 @@ gem "stimulus-rails"
 gem "jbuilder"
 
 # Upstream HTTP client and headless Chromium session refresh for onibus.info
-gem "faraday", "~> 2.12"
+gem "faraday", "~> 2.16"
 gem "ferrum", "~> 1.0"
 
 # PWA Web Push notifications (VAPID)
