@@ -31,13 +31,17 @@ class RoutesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".routes-scroll-area .route-card", 2
     assert_select ".route-id", "0100"
     assert_select ".route-id", "0800"
-    assert_select "button[data-action='click->theme#toggle']"
+    assert_select ".brand-wordmark", "ONIBUS PULSE"
+    assert_select ".pwa-tabbar .pwa-tab", 3
     assert_select ".account-popover .theme-segmented .theme-seg-btn", 3
 
     get root_path(q: "airport")
     assert_response :success
     assert_select ".route-card", 1
     assert_select ".route-id", "0100"
+    assert_select ".routes-list[data-routes-count='1']"
+    assert_select "button[data-search-target='clearButton']"
+    assert_select "span[data-search-target='count']", "1"
   end
 
   test "GET / unifies hero commute without duplication and keeps push alerts in account menu" do

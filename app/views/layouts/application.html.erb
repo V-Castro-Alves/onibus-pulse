@@ -2,8 +2,8 @@
 <html lang="pt-BR">
   <head>
     <title><%= content_for(:title) || "Onibus Pulse" %></title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="theme-color" content="#eef1f6">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Onibus Pulse">
     <meta name="mobile-web-app-capable" content="yes">
@@ -23,7 +23,7 @@
           document.documentElement.dataset.themePreference = pref;
           document.documentElement.style.colorScheme = theme;
           var meta = document.querySelector("meta[name='theme-color']");
-          if (meta) meta.setAttribute("content", dark ? "#0b0f17" : "#eef1f6");
+          if (meta) meta.setAttribute("content", dark ? "#09090b" : "#ffffff");
         } catch (e) {}
       })();
     <% end %>
@@ -37,6 +37,18 @@
     <link rel="apple-touch-icon" href="/icon.png">
 
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    >
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+      defer
+    ></script>
     <%= javascript_importmap_tags %>
   </head>
 
@@ -54,35 +66,21 @@
             <% end %>
 
             <%= link_to root_path, class: "brand" do %>
-              <span class="brand-mark" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
-                </svg>
-              </span>
-              <h1>Onibus Pulse</h1>
+              <span class="brand-wordmark">ONIBUS PULSE</span>
             <% end %>
           </div>
 
+          <% transit_tab_active = %w[routes shapes etas commute_watches].include?(controller_name) %>
+          <% assistant_tab_active = controller_name == "assistant" %>
           <nav class="segmented-nav" aria-label="Navegação principal">
-            <%= link_to "Trajetos", root_path, class: "seg-item #{controller_name == 'assistant' ? '' : 'is-active'}" %>
-            <%= link_to "Assistente IA", assistant_path, class: "seg-item #{controller_name == 'assistant' ? 'is-active' : ''}" %>
+            <%= link_to "Trajetos", root_path, class: "seg-item #{transit_tab_active ? 'is-active' : ''}", aria: { current: (transit_tab_active ? "page" : nil) } %>
+            <%= link_to "Assistente IA", assistant_path, class: "seg-item #{assistant_tab_active ? 'is-active' : ''}", aria: { current: (assistant_tab_active ? "page" : nil) } %>
           </nav>
 
           <div class="header-right">
-            <button
-              type="button"
-              class="icon-button"
-              data-action="click->theme#toggle"
-              aria-label="Alternar tema"
-              title="Alternar modo escuro"
-            >
-              <svg data-theme-target="toggleIconSun" hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
-              </svg>
-              <svg data-theme-target="toggleIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-              </svg>
-            </button>
+            <span class="header-clock tabular" aria-hidden="true">
+              <%= Time.current.in_time_zone(Rails.configuration.x.transit_time_zone).strftime("%H:%M") %>
+            </span>
 
             <div class="account-menu" data-controller="account-menu">
               <button
@@ -182,6 +180,31 @@
         <% end %>
         <%= yield %>
       </main>
+
+      <nav class="pwa-tabbar" aria-label="Navegação inferior">
+        <% commutes_tab_active = controller_name == "routes" && action_name == "index" %>
+        <% lines_tab_active = (controller_name == "routes" && action_name == "show") || %w[shapes etas].include?(controller_name) %>
+        <%= link_to root_path, class: "pwa-tab #{commutes_tab_active ? 'is-active' : ''}", aria: { current: (commutes_tab_active ? "page" : nil) } do %>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+          </svg>
+          <span>Trajetos</span>
+        <% end %>
+
+        <%= link_to root_path(anchor: "explorar-linhas"), class: "pwa-tab #{lines_tab_active ? 'is-active' : ''}", aria: { current: (lines_tab_active ? "page" : nil) } do %>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
+          </svg>
+          <span>Linhas</span>
+        <% end %>
+
+        <%= link_to assistant_path, class: "pwa-tab #{assistant_tab_active ? 'is-active' : ''}", aria: { current: (assistant_tab_active ? "page" : nil) } do %>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span>Assistente</span>
+        <% end %>
+      </nav>
     </div>
   </body>
 </html>

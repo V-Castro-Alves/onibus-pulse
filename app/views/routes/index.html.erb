@@ -143,19 +143,19 @@
     <% end %>
   </section>
 
-  <section class="dashboard-pane dashboard-pane--explore" aria-label="Explorar linhas de ônibus">
+  <section id="explorar-linhas" class="dashboard-pane dashboard-pane--explore" aria-label="Explorar linhas de ônibus">
     <div class="explore-panel">
-      <%= turbo_frame_tag "explore_pane", class: "explore-pane-frame" do %>
+      <%= turbo_frame_tag "explore_pane", class: "explore-pane-frame", data: { controller: "search" } do %>
         <div class="explore-panel-header">
           <div class="pane-title-group">
             <h2 class="pane-title">Linhas de Ônibus</h2>
-            <span class="pane-count tabular"><%= @routes.size %></span>
+            <span class="pane-count tabular" data-search-target="count"><%= @routes.size %></span>
           </div>
           <span class="pane-hint">Selecione uma linha para ver pontos e horários</span>
         </div>
 
         <div class="explore-search-bar">
-          <%= form_with url: root_path, method: :get, class: "search-container", data: { turbo_frame: "routes_list", controller: "search" } do |f| %>
+          <%= form_with url: root_path, method: :get, class: "search-container", data: { turbo_frame: "routes_list", search_target: "form" } do |f| %>
             <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
             </svg>
@@ -164,13 +164,25 @@
               placeholder: "Buscar número da linha ou destino…",
               class: "search-input",
               autocomplete: "off",
-              data: { action: "input->search#submit" } %>
+              data: { search_target: "input", action: "input->search#submit" } %>
+            <button
+              type="button"
+              class="search-clear-btn"
+              data-search-target="clearButton"
+              data-action="click->search#clear"
+              aria-label="Limpar busca"
+              <%= "hidden" if @query.blank? %>
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+              </svg>
+            </button>
           <% end %>
         </div>
 
         <div class="routes-scroll-area">
-          <%= turbo_frame_tag "routes_list" do %>
-            <div class="routes-list">
+          <%= turbo_frame_tag "routes_list", data: { search_target: "frame", action: "turbo:frame-load->search#syncCount" } do %>
+            <div class="routes-list" data-routes-count="<%= @routes.size %>">
               <% if @error.present? %>
                 <div class="state-message error">
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

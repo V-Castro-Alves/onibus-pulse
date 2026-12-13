@@ -11,7 +11,7 @@ export default class extends Controller {
     }
     this.handleKeydown = (event) => {
       if (event.key === "Escape") {
-        this.close()
+        this.close(true)
       }
     }
     this.handleBeforeVisit = () => this.close()
@@ -42,14 +42,20 @@ export default class extends Controller {
     if (this.hasTriggerTarget) {
       this.triggerTarget.setAttribute("aria-expanded", "true")
     }
+    const firstFocusable = this.panelTarget.querySelector("a, button:not([hidden]):not(:disabled), input, [tabindex]:not([tabindex='-1'])")
+    if (firstFocusable) firstFocusable.focus()
   }
 
-  close() {
+  close(returnFocus = false) {
+    const wasOpen = this.hasPanelTarget && !this.panelTarget.hidden
     if (this.hasPanelTarget) {
       this.panelTarget.hidden = true
     }
     if (this.hasTriggerTarget) {
       this.triggerTarget.setAttribute("aria-expanded", "false")
+      if (returnFocus && wasOpen) {
+        this.triggerTarget.focus()
+      }
     }
   }
 }

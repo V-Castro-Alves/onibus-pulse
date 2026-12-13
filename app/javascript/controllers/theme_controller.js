@@ -65,7 +65,7 @@ export default class extends Controller {
 
     const themeColorMeta = document.querySelector("meta[name='theme-color']")
     if (themeColorMeta) {
-      themeColorMeta.setAttribute("content", resolved === "dark" ? "#0b0f17" : "#eef1f6")
+      themeColorMeta.setAttribute("content", resolved === "dark" ? "#09090b" : "#ffffff")
     }
 
     this.optionTargets.forEach((button) => {
